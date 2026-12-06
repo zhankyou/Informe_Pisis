@@ -22,8 +22,8 @@ function tarjeta(ind) {
       <div><h3>${esc(ind.nombre)}</h3><details><summary>¿Cómo se calcula?</summary>
         <p>${esc(ind.descripcion)}</p><p><b>Fórmula:</b> ${esc(ind.formula)}</p><p><b>Fuente:</b> ${esc(ind.fuente)}</p></details></div></div>
     <div class="ind-valores">
-      <div class="campo"><label>${ind.absoluto ? 'Cantidad' : 'Numerador'}</label><input type="number" min="0" step="any" data-campo="num" disabled></div>
-      ${ind.absoluto ? '<div></div>' : '<div class="campo"><label>Denominador</label><input type="number" min="0" step="any" data-campo="den" disabled></div>'}
+      <div class="campo"><label>${ind.absoluto ? 'Cantidad' : 'Numerador'}</label><input type="number" min="0" step="any" required placeholder="Obligatorio" data-campo="num" disabled></div>
+      ${ind.absoluto ? '<div></div>' : '<div class="campo"><label>Denominador</label><input type="number" min="0" step="any" required placeholder="Obligatorio" data-campo="den" disabled></div>'}
       <div class="ind-resultado"><strong data-resultado>${ind.absoluto ? '—' : '—'}</strong><small>${ind.absoluto ? 'número' : 'resultado'}</small></div>
     </div>
     ${ind.absoluto ? '' : '<div class="medidor"><i data-medidor style="width:0"></i></div>'}
@@ -46,20 +46,24 @@ function recalcular(art) {
   let texto = '—';
   let alerta = '';
   let bloquea = false;
-  if (ind.absoluto) texto = num === '' ? '—' : Number(num).toLocaleString('es-CO');
-  else if (num !== '' && den !== '') {
-    if (Number(den) === 0) { alerta = 'El denominador no puede ser 0.'; bloquea = true; }
-    else {
-      const p = (Number(num) / Number(den)) * 100;
-      texto = fmt(p);
-      art.querySelector('[data-medidor]').style.width = `${Math.min(p, 100)}%`;
-      if (p > 100) alerta = 'El numerador es mayor que el denominador: verifique los datos.';
-    }
-  } else if (num !== '' || den !== '') { alerta = 'Falta el ' + (num === '' ? 'numerador.' : 'denominador.'); bloquea = true; }
+  const vacios = ind.absoluto ? [num] : [num, den];
+  if (vacios.some((v) => v !== '' && Number(v) < 0)) { alerta = 'No se permiten valores negativos.'; bloquea = true; }
+  else if (vacios.some((v) => v === '')) {
+    bloquea = true;
+    if (estado.mostrarVacios) alerta = 'Obligatorio: escriba un valor (0 si no aplica).';
+  } else if (ind.absoluto) texto = Number(num).toLocaleString('es-CO');
+  else if (Number(den) === 0) {
+    if (Number(num) > 0) { alerta = 'Con denominador 0 el numerador también debe ser 0.'; bloquea = true; }
+    else texto = fmt(0);
+  } else {
+    const p = (Number(num) / Number(den)) * 100;
+    texto = fmt(p);
+    art.querySelector('[data-medidor]').style.width = `${Math.min(p, 100)}%`;
+    if (p > 100) alerta = 'El numerador es mayor que el denominador: verifique los datos.';
+  }
   art.querySelector('[data-resultado]').textContent = texto;
   art.querySelector('[data-aviso]').textContent = alerta;
-  const lleno = num !== '' && (ind.absoluto || den !== '');
-  art.classList.toggle('lleno', lleno && !bloquea);
+  art.classList.toggle('lleno', !bloquea);
   art.classList.toggle('alerta', !!alerta);
   art.classList.toggle('bloquea', bloquea);
   progreso();
@@ -94,6 +98,8 @@ function modoEdicion(activo) {
   estado.editando = activo;
   document.querySelectorAll('[data-campo]').forEach((el) => { el.disabled = !activo; });
   $('btnGuardar').disabled = !activo;
+  $('btnCeros').classList.toggle('oculto', !activo);
+  estado.mostrarVacios = false;
   $('btnHabilitar').classList.toggle('oculto', activo);
   $('btnSalir').classList.toggle('oculto', !activo);
   if ($('selTerritorio')) $('selTerritorio').disabled = activo && !sesion.puedeGestionar();
@@ -128,11 +134,18 @@ async function validarCodigo(e) {
 }
 
 async function guardar() {
+  estado.mostrarVacios = true;
+  document.querySelectorAll('.ind').forEach(recalcular);
+  const pendiente = document.querySelector('.ind.bloquea');
+  if (pendiente) {
+    pendiente.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    pendiente.querySelector('[data-campo]:not([disabled])')?.focus();
+    return aviso(`Faltan ${document.querySelectorAll('.ind.bloquea').length} indicador(es) por diligenciar o corregir. Ningún campo puede quedar vacío: use 0 si no aplica.`, 'alerta', 7000);
+  }
   const indicadores = [...document.querySelectorAll('.ind')].map((a) => ({
     id: Number(a.dataset.id), num: a.querySelector('[data-campo="num"]').value,
     den: a.querySelector('[data-campo="den"]')?.value ?? '', obs: a.querySelector('[data-campo="obs"]').value,
-  })).filter((i) => i.num !== '' || i.den !== '' || i.obs);
-  if (document.querySelector('.ind.bloquea')) return aviso('Hay indicadores incompletos o con denominador 0 (marcados en naranja).', 'alerta');
+  }));
   $('btnGuardar').disabled = true;
   try {
     const r = await pedir(`${API}/guardar`, { metodo: 'POST', token: estado.token || undefined,
@@ -178,6 +191,12 @@ async function alClic(e) {
   if (a === 'habilitar') habilitar();
   if (a === 'salir') { sessionStorage.removeItem(LLAVE); estado.token = null; modoEdicion(false); }
   if (a === 'guardar') guardar();
+  if (a === 'ceros') {
+    let n = 0;
+    document.querySelectorAll('.ind [data-campo="num"], .ind [data-campo="den"]').forEach((el) => { if (el.value === '') { el.value = '0'; n += 1; } });
+    document.querySelectorAll('.ind').forEach(recalcular);
+    aviso(n ? `Se pusieron en 0 ${n} campo(s) vacíos. Revise que correspondan a la realidad antes de guardar.` : 'No había campos vacíos.', n ? 'alerta' : 'info', 6000);
+  }
   if (a === 'imprimir') window.print();
   if (a === 'excel') descargar('/api/indicadores/reporte.xlsx', { mes: mes() }, `Indicadores_${mes()}.xlsx`).catch((err) => aviso(err.message, 'error'));
 }

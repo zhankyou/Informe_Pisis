@@ -30,3 +30,5 @@
 .pie-guardar .progreso i { display: block; height: 100%; background: var(--verde); width: 0; transition: width .2s; }
 @media print { app-sidebar, app-topbar, .pie-guardar, .acciones, #pasos, .barra-herramientas button, #panelAvance { display: none !important; }
   .main-content { margin: 0 !important; } .ind { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; } }
+.ind.alerta input:placeholder-shown { border-color: #f59e0b; background: #fffbeb; }
+.ind input::placeholder { color: #cbd5e1; font-size: .8rem; }

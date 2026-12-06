@@ -99,17 +99,25 @@ def datos(tipo):
         return ok(data=list(leer_valores(conn, tipo, mes, territorio).values()))
 
 
+def _numero(valor, etiqueta):
+    """Obligatorio y mayor o igual a 0 (0 es un valor válido; vacío no)."""
+    if valor is None or str(valor).strip() == "":
+        raise ValueError(f"{etiqueta}: no puede quedar vacío (use 0 si no aplica).")
+    numero = float(str(valor).replace(",", "."))
+    if numero < 0:
+        raise ValueError(f"{etiqueta}: no se permiten valores negativos.")
+    return numero
+
+
 def _calcular(indicador, fila):
-    num = fila.get("num")
-    den = None if indicador["absoluto"] else fila.get("den")
-    num = float(num) if num not in (None, "") else None
-    den = float(den) if den not in (None, "") else None
-    if (num is not None and num < 0) or (den is not None and den < 0):
-        raise ValueError(f"Indicador {indicador['id']}: no se permiten valores negativos.")
-    if num is not None and den is not None and den == 0:
-        raise ValueError(f"Indicador {indicador['id']}: el denominador no puede ser 0.")
-    porcentaje = round(num / den * 100, 2) if num is not None and den else None
-    return num, den, porcentaje
+    nombre = f"Indicador {indicador['id']}"
+    num = _numero(fila.get("num"), f"{nombre} ({'cantidad' if indicador['absoluto'] else 'numerador'})")
+    if indicador["absoluto"]:
+        return num, None, None
+    den = _numero(fila.get("den"), f"{nombre} (denominador)")
+    if den == 0 and num > 0:
+        raise ValueError(f"{nombre}: con denominador 0 el numerador también debe ser 0.")
+    return num, den, round(num / den * 100, 2) if den else 0.0
 
 
 @indicadores_bp.post("/api/indicadores_<tipo>/guardar")
@@ -131,13 +139,21 @@ def guardar(tipo):
         return error("Indique el mes" + (" y el territorio." if tipo == "cobertura" else "."))
     por_id = {i["id"]: i for i in CATALOGOS[tipo]}
     filas = []
+    recibidos = {}
+    for f in datos_in.get("indicadores", []):
+        try:
+            recibidos[int(f.get("id", 0))] = f
+        except (TypeError, ValueError):
+            continue
+    faltan = [str(i) for i in por_id if i not in recibidos]
+    if faltan:
+        return error("Diligencie todos los indicadores (use 0 si no aplica). Faltan: " + ", ".join(faltan) + ".")
     try:
-        for f in datos_in.get("indicadores", []):
-            ind = por_id.get(int(f.get("id", 0)))
-            if ind:
-                num, den, porc = _calcular(ind, f)
-                filas.append({"id_indicador": ind["id"], "numerador": num, "denominador": den, "porcentaje": porc,
-                              "observaciones": str(f.get("obs") or "").strip()[:500]})
+        for ind_id, ind in por_id.items():
+            f = recibidos[ind_id]
+            num, den, porc = _calcular(ind, f)
+            filas.append({"id_indicador": ind_id, "numerador": num, "denominador": den, "porcentaje": porc,
+                          "observaciones": str(f.get("obs") or "").strip()[:500]})
     except (ValueError, TypeError) as exc:
         return error(str(exc))
     tabla = TABLAS[tipo]
