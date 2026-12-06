@@ -9,11 +9,12 @@ function initMesesMensual() {
     const selector = document.getElementById('filtro-mes');
     if(!selector) return;
     const hoy = new Date();
-    for (let i = 0; i < 3; i++) {
+    // 12 meses atrás (consulta y diligenciamiento de meses anteriores) y 3 adelante.
+    for (let i = -12; i < 3; i++) {
         const d = new Date(hoy.getFullYear(), hoy.getMonth() + i, 1);
         const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         const label = d.toLocaleString('es-ES', { month: 'long', year: 'numeric' }).toUpperCase();
-        selector.innerHTML += `<option value="${val}">${label}</option>`;
+        selector.innerHTML += `<option value="${val}" ${i === 0 ? 'selected' : ''}>${label}</option>`;
     }
 }
 

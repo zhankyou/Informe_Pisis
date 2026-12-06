@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio - INFORME APS</title>
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/app.css?v=4">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .viz-root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --texto-1: #191919; --texto-2: #666666; --rejilla: #e5e7eb; }
+    .hero { background: linear-gradient(120deg, #0a1f3d, #004b87); color: #fff; border-radius: 14px; padding: 22px 24px; display: flex;
+      justify-content: space-between; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .hero h1 { margin: 0; font-size: 1.5rem; } .hero p { margin: 4px 0 0; color: #cbd5e1; font-size: .9rem; }
+    .hero .sello { background: rgba(255,255,255,.12); border-radius: 10px; padding: 8px 12px; font-size: .82rem; }
+    .progreso { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .progreso i { display: block; height: 100%; background: #257de0; border-radius: 99px; }
+    details.tabla-alt { margin-top: 8px; font-size: .8rem; } details.tabla-alt summary { cursor: pointer; color: var(--azul-2); }
+    details.tabla-alt table { min-width: 0; margin-top: 6px; }
+  </style>
+  <script src="/static/js/layout.js?v=10"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script type="module" src="/static/js/tablero.js?v=2"></script>
+</head>
+<body>
+<app-sidebar active-menu="dashboard"></app-sidebar>
+<div class="main-content">
+  <app-topbar titulo="Inicio"></app-topbar>
+  <main class="vista viz-root">
+    <section class="hero">
+      <div><h1>Atención Primaria en Salud · Equipos Básicos de Salud</h1>
+        <p>Cifras generales del programa. Solo totales: no se muestran datos de personas.</p></div>
+      <div class="sello"><i class="fas fa-sync-alt"></i> Actualizado: <b id="actualizado">—</b></div>
+    </section>
+
+    <section class="kpis" id="kpis" aria-label="Cifras principales"></section>
+
+    <div class="rejilla-2">
+      <section class="panel"><h2><i class="fas fa-users"></i> Caracterización por año</h2>
+        <div class="grafico"><canvas id="gCaracterizacion" role="img" aria-label="Familias y personas caracterizadas por año"></canvas></div>
+        <details class="tabla-alt" id="tCaracterizacion"><summary>Ver como tabla</summary></details></section>
+      <section class="panel"><h2><i class="fas fa-syringe"></i> Vacunas registradas por mes <small>últimos 12 meses</small></h2>
+        <div class="grafico"><canvas id="gVacunasMes" role="img" aria-label="Vacunas registradas por mes y fuente"></canvas></div>
+        <details class="tabla-alt" id="tVacunasMes"><summary>Ver como tabla</summary></details></section>
+      <section class="panel"><h2><i class="fas fa-map-marked-alt"></i> Familias caracterizadas 2026 por territorio <small>los 12 con más registros</small></h2>
+        <div class="grafico alto"><canvas id="gTerritorios" role="img" aria-label="Familias caracterizadas por territorio en 2026"></canvas></div>
+        <details class="tabla-alt" id="tTerritorios"><summary>Ver como tabla</summary></details></section>
+      <section class="panel"><h2><i class="fas fa-chart-line"></i> Avance de las resoluciones</h2>
+        <p class="ayuda-linea">Porcentaje contratado y pagado frente al valor incorporado de cada resolución.</p>
+        <div class="grafico"><canvas id="gResoluciones" role="img" aria-label="Porcentaje contratado y pagado por resolución"></canvas></div>
+        <details class="tabla-alt" id="tResoluciones"><summary>Ver como tabla</summary></details></section>
+    </div>
+
+    <section class="panel"><h2><i class="fas fa-calendar-check"></i> Operación del mes <small id="lblMes"></small></h2>
+      <div class="kpis" id="operacion"></div></section>
+
+    <section class="panel"><h2><i class="fas fa-compass"></i> Accesos rápidos</h2>
+      <div class="tarjetas" id="accesos"></div></section>
+  </main>
+</div>
+</body>
+</html>

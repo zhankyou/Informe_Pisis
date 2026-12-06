@@ -1,0 +1,74 @@
+INFORME APS (INFORME_PISIS) — MAPA DEL ÁRBOL
+==============================================
+Regla: raíz → ramas → hojas. Ningún archivo de código pasa de 700 líneas.
+Cada rama expone registrar(app); app.py solo las conecta.
+
+app.py ........................ RAÍZ: crea la app, registra núcleo y ramas, /api/v1/salud
+estructura.txt ................ este mapa (mantenerlo al día)
+docs/API_PAGOS.md ............. API de pagos (interna v1 + integración con otras páginas)
+.gitignore .................... excluye instancia/ (llave secreta y caché locales)
+
+modulos/
+├─ nucleo/ .................... TRONCO compartido (todos lo usan, él no usa a nadie)
+│  ├─ config.py ............... rutas, SECRET_KEY, límites, CORS, llaves de integración
+│  ├─ db.py ................... engine SQLAlchemy (local / producción Aiven)
+│  ├─ extensiones.py .......... limiter (rate limit) y cache (en disco, compartida entre workers)
+│  ├─ seguridad.py ............ JWT, Usuario, token_requerido, roles_requeridos (única versión)
+│  ├─ guardia.py .............. /api exige sesión salvo RUTAS_PUBLICAS; cabeceras; errores JSON
+│  ├─ respuestas.py ........... ok() / error() / error_interno() (no expone detalles técnicos)
+│  ├─ texto.py ................ p_num, p_dat, limpiar_ansi, sanitizar_pisis, texto_corto
+│  └─ vistas.py ............... URL → paginas/*.html (antes repetido en 5 archivos)
+├─ accesos/ ................... login + solicitudes de acceso PISIS
+│  ├─ rutas.py ................ /api/auth/login, /api/guardar_acceso, aval, denegar, PDF
+│  └─ acceso_db.py, pdf_acceso.py, email_service.py, notificaciones.py
+├─ resolucion_2026/ ........... SER124DREC (Anexo Técnico PISIS, archivo plano de ejecución de recursos)
+│  ├─ anexo_ser124drec.py ..... el anexo como datos: tipos 1-7, campos, longitudes, códigos
+│  ├─ validacion_ser.py ....... normalización (MAYÚSCULAS, sin tildes, sin '|') y reglas del anexo
+│  ├─ repositorio_ser.py ...... SQL de ser_*, periodo de reporte, papelera ser_papelera
+│  ├─ servicio_ser.py ......... registrar, editar, papelera, cargue masivo (revisar → confirmar)
+│  ├─ txt_ser124drec.py ....... TXT oficial (nombre de 48 caracteres, ANSI) y lectura de TXT
+│  ├─ excel_ser124drec.py ..... Excel con las hojas de la herramienta del Ministerio
+│  ├─ ser124drec.py ........... API /api/ser124drec
+│  └─ recursos.py ............. ID Recurso (resoluciones) y resumen de ejecución
+├─ cronograma/ ................ rutas.py, mensual.py, diario_vacunacion.py
+│  ├─ herramientas.py ......... importar Excel, copiar mes, fases de despliegue EBS
+│  └─ anexo2.py ............... Anexo 2 · Cronograma de despliegue territorial EBS
+├─ indicadores/ ............... catalogo.py (única fuente), rutas.py, reporte.py (Excel del mes)
+├─ informes/ .................. informe_entidades.py + inf_aps2024/2025/2026, inf_financiero, inf_db_utils
+├─ ponderacion/ ............... rutas.py + db_matriz.py + reporte.py (Excel por perfil)
+├─ tablero/ ................... resumen público del inicio (solo cifras agregadas)
+├─ reportes/ .................. centro de reportes: Item 13, Anexo 3, paquete ZIP, datos de la entidad
+│  └─ plantillas/ ............. plantillas oficiales del Ministerio (sin datos)
+└─ pagos/ ..................... SEGUIMIENTO DE PAGOS
+   ├─ esquema.py .............. columnas aditivas, índice único documento+contrato+cuenta, papelera
+   ├─ calculos.py ............. reglas puras: duración comercial, adiciones, montos, historial
+   ├─ repositorio.py .......... todo el SQL del módulo
+   ├─ servicio.py ............. casos de uso: consultar, registrar, editar, papelera
+   ├─ excel.py ................ informe Excel (resumen + historial) y plantilla de cargue
+   ├─ cargue.py ............... cargue masivo: revisar (simula y revierte) → confirmar
+   ├─ rutas.py ................ API REST /api/v1/pagos (sesión JWT)
+   └─ integracion.py .......... API de solo lectura /api/v1/integracion (X-API-Key)
+
+paginas/ ...................... HTML de cada vista (antes sueltos en la raíz)
+static/
+├─ css/layout.css, css/app.css (componentes comunes), css/pagos.css, css/indicadores.css
+├─ js/layout.js ............... menú, barra superior, token automático en fetch /api, avisos
+├─ js/comun/ ................ api.js (cliente HTTP) y ui.js (avisos, diálogos, formatos)
+├─ js/ser/ ................... API, formulario dinámico y cargue SER124DREC (Financiero y Consultas)
+├─ js/tablero.js, financiero.js, consultas.js, indicadores.js, reportes.js, cronograma_herramientas.js
+├─ js/rbac.js, js/main_*.js, mensual.js, diario_vacunacion.js ... vistas anteriores
+└─ js/pagos/ .................. vista de pagos en módulos ES:
+   principal.js (entrada) → api.js, utilidades.js, lista.js, formulario.js, cargue.js, papelera.js
+
+scripts/ ...................... utilidades manuales (no las importa la app):
+   migrar_a_nube.py, init_db_cobertura.py, obtener_token.py, test_telegram.py,
+   schema_cronograma.py, db_modelos.py, generador_ia.py
+   Ejecutar desde INFORME_PISIS:  python -m scripts.<nombre>
+
+VARIABLES DE ENTORNO (.env)
+---------------------------
+SECRET_KEY ............ firma de los tokens. Si falta se crea una en instancia/secret_key.
+JWT_HORAS ............. duración de la sesión (12 por defecto).
+MAX_CARGA_MB .......... tamaño máximo de archivos (15 por defecto).
+CORS_ORIGENES ......... orígenes externos autorizados, separados por coma.
+INTEGRACION_API_KEYS .. "sistema:llave,otro:llave2" (llaves de 24+ caracteres).

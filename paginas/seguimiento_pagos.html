@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seguimiento de Pagos - INFORME APS</title>
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/app.css?v=4">
+  <link rel="stylesheet" href="/static/css/pagos.css?v=4">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="/static/js/layout.js?v=10"></script>
+  <script type="module" src="/static/js/pagos/principal.js?v=3"></script>
+</head>
+<body>
+<app-sidebar active-menu="seguimiento_pagos"></app-sidebar>
+<div class="main-content">
+  <app-topbar titulo="Seguimiento de Pagos"></app-topbar>
+
+  <main class="vista">
+    <!-- Sin sesión o sin permiso -->
+    <section id="sinAcceso" class="aviso-sesion oculto" role="alert">
+      <i class="fas fa-lock"></i>
+      <p id="sinAccesoTexto">Inicie sesión con un usuario administrador o coordinador para ver los pagos.</p>
+      <a class="btn" href="/login"><i class="fas fa-sign-in-alt"></i> Iniciar sesión</a>
+    </section>
+
+    <div id="contenido" class="oculto">
+      <header class="encabezado">
+        <div>
+          <h1>Contratos y cuentas de cobro</h1>
+          <p>Cada contrato se identifica por <b>N° de documento + N° de contrato</b>. Una persona puede tener varios contratos.</p>
+        </div>
+        <div class="acciones">
+          <button class="btn btn-verde" data-accion="nueva"><i class="fas fa-plus"></i> Registrar cuenta</button>
+          <button class="btn btn-sec" data-accion="informe"><i class="fas fa-file-excel"></i> Informe Excel</button>
+          <button class="btn btn-sec solo-admin" data-accion="cargue"><i class="fas fa-file-upload"></i> Cargue masivo</button>
+          <button class="btn btn-sec solo-admin" data-accion="papelera"><i class="fas fa-trash-restore"></i> Papelera</button>
+        </div>
+      </header>
+
+      <section class="kpis" id="kpis" aria-label="Totales de los contratos filtrados"></section>
+
+      <section class="filtros" aria-label="Filtros">
+        <div class="campo buscador">
+          <label for="fTexto">Buscar</label>
+          <i class="fas fa-search"></i>
+          <input id="fTexto" type="search" placeholder="Nombre, documento, contrato, egreso o supervisor" autocomplete="off">
+        </div>
+        <div class="campo"><label for="fDocumento">N° documento</label><input id="fDocumento" inputmode="numeric" autocomplete="off"></div>
+        <div class="campo"><label for="fContrato">N° contrato</label><input id="fContrato" autocomplete="off"></div>
+        <div class="campo">
+          <label for="fEstado">Estado</label>
+          <select id="fEstado">
+            <option value="todos">Todos</option>
+            <option value="activo">Activos (con cuentas por registrar)</option>
+            <option value="cerrado">Cerrados (ejecutados)</option>
+          </select>
+        </div>
+        <button class="btn btn-sec" data-accion="limpiar" title="Quitar filtros"><i class="fas fa-eraser"></i></button>
+      </section>
+
+      <section id="lista" class="lista" aria-live="polite"></section>
+
+      <nav class="paginacion" aria-label="Paginación">
+        <div>
+          <span id="infoPagina">—</span>
+          <label> · Mostrar
+            <select id="tamano">
+              <option>5</option><option selected>10</option><option>25</option><option>50</option><option value="todos">Todos</option>
+            </select> contratos
+          </label>
+        </div>
+        <div class="paginas" id="paginas"></div>
+      </nav>
+    </div>
+  </main>
+</div>
+
+<!-- Registrar / editar cuenta o contrato -->
+<dialog id="dlgCuenta" aria-labelledby="dlgCuentaTitulo">
+  <form id="formCuenta" novalidate>
+    <div class="dlg-cab">
+      <h2 id="dlgCuentaTitulo">Registrar cuenta</h2>
+      <button type="button" class="icono" data-cerrar aria-label="Cerrar"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="dlg-cuerpo">
+      <div id="notaFormulario" class="nota info oculto"></div>
+
+      <fieldset id="grupoContrato">
+        <legend>1. Contrato (se completa solo si ya existe)</legend>
+        <div class="rejilla">
+          <div class="campo"><label for="numero_documento">N° documento <span class="req">*</span></label>
+            <input id="numero_documento" name="numero_documento" inputmode="numeric" autocomplete="off" required>
+            <span class="ayuda">Sin puntos ni espacios.</span></div>
+          <div class="campo"><label for="contrato">N° contrato <span class="req">*</span></label>
+            <input id="contrato" name="contrato" autocomplete="off" required placeholder="Ej: 270-2026"></div>
+          <div class="campo ancho"><label for="nombre_completo">Nombre completo <span class="req">*</span></label>
+            <input id="nombre_completo" name="nombre_completo" data-cabecera required></div>
+          <div class="campo"><label for="fecha_inicio_contrato">Fecha de inicio <span class="req">*</span></label>
+            <input id="fecha_inicio_contrato" name="fecha_inicio_contrato" type="date" data-cabecera required></div>
+          <div class="campo"><label for="fecha_terminacion_contrato">Terminación inicial <span class="req">*</span></label>
+            <input id="fecha_terminacion_contrato" name="fecha_terminacion_contrato" type="date" data-cabecera required>
+            <span class="ayuda">Sin adiciones; las adiciones se indican en la cuenta.</span></div>
+          <div class="campo"><label for="valor_contrato">Valor inicial ($) <span class="req">*</span></label>
+            <input id="valor_contrato" name="valor_contrato" type="number" min="1" step="1" data-cabecera required></div>
+          <div class="campo"><label for="numero_cdp">N° CDP <span class="req">*</span></label>
+            <input id="numero_cdp" name="numero_cdp" data-cabecera required></div>
+          <div class="campo"><label for="numero_rp">N° RP</label>
+            <input id="numero_rp" name="numero_rp" data-cabecera></div>
+          <div class="campo"><label for="nombre_supervisor">Supervisor <span class="req">*</span></label>
+            <input id="nombre_supervisor" name="nombre_supervisor" data-cabecera required></div>
+          <div class="campo"><label for="cedula_supervisor">Cédula supervisor</label>
+            <input id="cedula_supervisor" name="cedula_supervisor" inputmode="numeric" data-cabecera></div>
+          <div class="campo ancho"><label for="link_secop">Link SECOP <span class="req">*</span></label>
+            <input id="link_secop" name="link_secop" type="url" placeholder="https://..." data-cabecera required></div>
+        </div>
+      </fieldset>
+
+      <fieldset id="grupoCuenta">
+        <legend>2. Cuenta de cobro</legend>
+        <div class="rejilla">
+          <div class="campo"><label for="cuenta">Cuenta N°</label>
+            <input id="cuenta" name="cuenta" type="number" min="1" step="1">
+            <span class="ayuda">Vacío = la siguiente disponible.</span></div>
+          <div class="campo"><label for="numero_egreso">N° egreso (Tesorería) <span class="req">*</span></label>
+            <input id="numero_egreso" name="numero_egreso" required></div>
+          <div class="campo"><label for="pago_mensual">Pago esperado ($) <span class="req">*</span></label>
+            <input id="pago_mensual" name="pago_mensual" type="number" min="1" step="1" required></div>
+          <div class="campo"><label for="pago_real">Pago real ($) <span class="req">*</span></label>
+            <input id="pago_real" name="pago_real" type="number" min="0" step="1" required></div>
+          <div class="campo"><label for="adicion_contrato">Meses de adición vigentes</label>
+            <input id="adicion_contrato" name="adicion_contrato" type="number" min="0" max="60" step="1" value="0"></div>
+          <div class="campo ancho"><label for="observaciones">Observaciones de la cuenta</label>
+            <input id="observaciones" name="observaciones" maxlength="500" placeholder="Novedades, descuentos, etc."></div>
+        </div>
+      </fieldset>
+
+      <div class="previa" id="previa" aria-live="polite"></div>
+    </div>
+    <div class="dlg-pie">
+      <button type="button" class="btn btn-sec" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-verde" id="btnGuardar"><i class="fas fa-save"></i> Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cargue masivo -->
+<dialog id="dlgCargue" aria-labelledby="dlgCargueTitulo">
+  <div class="dlg-cab">
+    <h2 id="dlgCargueTitulo">Cargue masivo de cuentas</h2>
+    <button type="button" class="icono" data-cerrar aria-label="Cerrar"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="dlg-cuerpo">
+    <div class="nota info"><i class="fas fa-shield-alt"></i>
+      <span>Primero se revisa y luego se confirma. Solo se cargan cuentas nuevas: si documento + contrato + cuenta ya existe, la fila se omite. Nada existente se modifica ni se borra.</span></div>
+    <label class="zona-archivo" id="zonaArchivo">
+      <input type="file" id="archivoCargue" accept=".xlsx,.xls,.csv" hidden>
+      <i class="fas fa-cloud-upload-alt fa-2x"></i><br>
+      <strong id="nombreArchivo">Arrastre aquí la plantilla o haga clic para elegirla</strong><br>
+      <small>Excel (.xlsx) o CSV separado por punto y coma</small>
+    </label>
+    <div id="resultadoCargue" style="margin-top:14px"></div>
+  </div>
+  <div class="dlg-pie">
+    <button type="button" class="btn btn-sec" data-accion="plantilla"><i class="fas fa-download"></i> Plantilla</button>
+    <button type="button" class="btn btn-sec" id="btnRevisar" disabled><i class="fas fa-search"></i> Revisar</button>
+    <button type="button" class="btn btn-verde" id="btnConfirmar" disabled><i class="fas fa-check"></i> Confirmar cargue</button>
+  </div>
+</dialog>
+
+<!-- Papelera -->
+<dialog id="dlgPapelera" aria-labelledby="dlgPapeleraTitulo">
+  <div class="dlg-cab">
+    <h2 id="dlgPapeleraTitulo">Papelera de cuentas</h2>
+    <button type="button" class="icono" data-cerrar aria-label="Cerrar"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="dlg-cuerpo" id="contenidoPapelera"></div>
+</dialog>
+
+<!-- Confirmación -->
+<dialog id="dlgConfirmar" class="chico">
+  <div class="dlg-cab"><h2 id="confirmarTitulo">Confirmar</h2></div>
+  <div class="dlg-cuerpo"><p id="confirmarTexto"></p></div>
+  <div class="dlg-pie">
+    <button type="button" class="btn btn-sec" value="no" data-respuesta="no">Cancelar</button>
+    <button type="button" class="btn btn-rojo" value="si" data-respuesta="si" id="confirmarSi">Confirmar</button>
+  </div>
+</dialog>
+
+<div id="avisos" aria-live="assertive"></div>
+</body>
+</html>

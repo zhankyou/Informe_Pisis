@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Financiero SER124DREC - INFORME APS</title>
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/app.css?v=4">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="/static/js/layout.js?v=10"></script>
+  <script type="module" src="/static/js/financiero.js?v=1"></script>
+</head>
+<body>
+<app-sidebar active-menu="financiero"></app-sidebar>
+<div class="main-content">
+  <app-topbar titulo="Financiero · SER124DREC"></app-topbar>
+  <main class="vista">
+    <section id="sinAcceso" class="aviso-sesion oculto" role="alert"><i class="fas fa-lock"></i>
+      <p>Inicie sesión con un usuario administrador o coordinador.</p><a class="btn" href="/login">Iniciar sesión</a></section>
+
+    <div id="contenido" class="oculto" style="display:grid;gap:18px">
+      <header class="encabezado">
+        <div>
+          <h1>Ejecución de recursos · Archivo plano SER124DREC</h1>
+          <p>Registro individual y masivo según el Anexo Técnico PISIS (CVSF05 v02) y generación del TXT y Excel para el Ministerio.</p>
+        </div>
+        <div class="acciones">
+          <button class="btn btn-sec solo-admin" data-accion="cargue"><i class="fas fa-file-upload"></i> Cargue masivo</button>
+          <button class="btn btn-sec" data-accion="plantilla"><i class="fas fa-file-excel"></i> Plantilla</button>
+          <a class="btn btn-sec" href="/consultas"><i class="fas fa-search"></i> Consultar y corregir</a>
+        </div>
+      </header>
+
+      <ol class="pasos" aria-label="Proceso">
+        <li class="actual">Elija el ID Recurso y el mes</li><li>Registre o cargue la información</li>
+        <li>Valide contra el anexo</li><li>Descargue el TXT y súbalo a PISIS</li>
+      </ol>
+
+      <section class="panel">
+        <h2><i class="fas fa-landmark"></i> Recurso y periodo</h2>
+        <div class="barra-herramientas">
+          <div class="campo" style="min-width:320px"><label for="selRecurso">ID Recurso (resolución)</label><select id="selRecurso"></select></div>
+          <div class="campo"><label for="selPeriodo">Mes de reporte</label><input type="month" id="selPeriodo"></div>
+          <div class="campo"><label>Fecha de corte</label><input id="fechaCorte" readonly></div>
+          <span id="estadoRecurso"></span>
+          <button class="btn btn-sec btn-chico solo-admin" data-accion="nuevo-recurso"><i class="fas fa-plus"></i> Nuevo ID Recurso</button>
+          <button class="btn btn-sec btn-chico solo-admin" data-accion="estado-recurso" id="btnEstado"></button>
+        </div>
+      </section>
+
+      <section class="kpis" id="kpis" aria-label="Ejecución del recurso"></section>
+
+      <section class="panel">
+        <h2><i class="fas fa-layer-group"></i> Registros del anexo <small id="lblRegistros"></small></h2>
+        <p class="ayuda-linea">Cada tarjeta es un tipo de registro del archivo plano. El número muestra cuántos hay en el mes elegido (entre paréntesis, en todos los meses).</p>
+        <div class="tarjetas" id="tarjetasTipos"></div>
+      </section>
+
+      <section class="panel">
+        <h2><i class="fas fa-file-export"></i> Generar archivo para PISIS</h2>
+        <div class="barra-herramientas">
+          <div class="campo"><label for="modo">Registros a incluir</label>
+            <select id="modo"><option value="periodo">Solo los del mes elegido</option><option value="todos">Todos los del recurso</option></select></div>
+          <button class="btn btn-sec" data-accion="validar"><i class="fas fa-check-double"></i> Validar</button>
+          <button class="btn" data-accion="txt"><i class="fas fa-file-alt"></i> Descargar TXT</button>
+          <button class="btn btn-verde" data-accion="excel"><i class="fas fa-file-excel"></i> Descargar Excel</button>
+        </div>
+        <p class="ayuda-linea" style="margin-top:10px">Nombre del archivo: <code id="nombreArchivo">—</code>. Recuerde firmarlo digitalmente antes de cargarlo en PISIS (numeral 2.m del anexo).</p>
+        <div id="resultadoValidacion"></div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

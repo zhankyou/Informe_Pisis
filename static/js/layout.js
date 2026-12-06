@@ -2,6 +2,43 @@
 // COMPONENTES WEB - SISTEMA INFORME APS (RESPONSIVE & COLOR FIX)
 // ==============================================================================
 
+// Escapa texto antes de insertarlo como HTML.
+window.escaparHTML = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ------------------------------------------------------------------------------
+// SESIÓN EN TODAS LAS LLAMADAS A LA API
+// El servidor exige token en /api. Aquí se agrega a cada fetch del mismo sitio,
+// así ninguna página queda sin enviarlo; si el token expiró se avisa una sola vez.
+// ------------------------------------------------------------------------------
+(function () {
+  if (window.__fetchConSesion) return;
+  window.__fetchConSesion = true;
+  const fetchOriginal = window.fetch.bind(window);
+  let avisado = false;
+  window.fetch = function (recurso, opciones = {}) {
+    const url = new URL(typeof recurso === 'string' || recurso instanceof URL ? recurso : recurso.url, location.href);
+    const esApi = url.origin === location.origin && url.pathname.startsWith('/api/');
+    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
+    if (esApi && token) {
+      const cabeceras = new Headers(opciones.headers || (recurso instanceof Request ? recurso.headers : undefined));
+      const actual = cabeceras.get('Authorization') || '';
+      if (!actual || /Bearer (null|undefined)?$/.test(actual)) cabeceras.set('Authorization', `Bearer ${token}`);
+      opciones = { ...opciones, headers: cabeceras };
+    }
+    return fetchOriginal(recurso, opciones).then((resp) => {
+      const esIngreso = /\/auth(\/|$)|\/login$/.test(url.pathname);
+      if (esApi && token && resp.status === 401 && !esIngreso && !avisado) {
+        avisado = true;
+        sessionStorage.removeItem('token'); localStorage.removeItem('token');
+        setTimeout(() => {
+          (window.alert || console.warn)('Su sesión expiró o no es válida. Inicie sesión nuevamente.');
+        }, 0);
+      }
+      return resp;
+    });
+  };
+})();
+
 class AppSidebar extends HTMLElement {
   connectedCallback() {
     const activeMenu = this.getAttribute('active-menu') || '';
@@ -21,9 +58,8 @@ class AppSidebar extends HTMLElement {
 
         adminMenus = `
           <div class="nav-item-title" style="margin-top: 15px; font-weight: 700; color: white;">📁 Resolución SER124DREC</div>
-          <a href="/poblacional" class="sub-item ${activeMenu === 'poblacional' ? 'active' : ''}">📄 Poblacional (SI-APS)</a>
-          <a href="/financiero" class="sub-item ${activeMenu === 'financiero' ? 'active' : ''}">💰 Financiero (SER124)</a>
-          <a href="/consultas" class="sub-item-child ${activeMenu === 'consultas' ? 'active' : ''}">↳ 🔍 Auditoría (SER124)</a>
+          <a href="/financiero" class="sub-item ${activeMenu === 'financiero' ? 'active' : ''}">💰 Financiero (registro y cargue)</a>
+          <a href="/consultas" class="sub-item-child ${activeMenu === 'consultas' ? 'active' : ''}">↳ 🔍 Consultas y validación</a>
 
           <div class="nav-item-title" style="margin-top: 15px; font-weight: 700; color: white;">📁 Gestión Humana y Pagos</div>
           <a href="/ponderacion" class="sub-item ${activeMenu === 'ponderacion' ? 'active' : ''}">📊 Matriz de Ponderación</a>
@@ -62,6 +98,8 @@ class AppSidebar extends HTMLElement {
           
           <div class="nav-item-title" style="margin-top: 15px; font-weight: 700; color: white;">📅 Cronograma (EBS)</div>
           <a href="/cronograma" class="sub-item ${activeMenu === 'cronograma' ? 'active' : ''}">📍 Programación Operativa</a>
+          ${isAdmin ? `<div class="nav-item-title" style="margin-top: 15px; font-weight: 700; color: white;">🗂️ Reportes</div>
+          <a href="/reportes" class="sub-item ${activeMenu === 'reportes' ? 'active' : ''}">📥 Centro de reportes</a>` : ''}
         </div>
       </div>
       <style>
@@ -140,10 +178,10 @@ class AppTopbar extends HTMLElement {
     const rolNormalizado = rolRaw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
     const esPublico = rolNormalizado === 'publico';
 
-    const rol = rolRaw.toUpperCase().replace('ADMIN', 'ADMINISTRADOR');
+    const rol = rolRaw.toUpperCase() === 'ADMIN' ? 'ADMINISTRADOR' : rolRaw.toUpperCase();
     const usuario = userRaw ? userRaw.toUpperCase() : 'INVITADO';
 
-    const userLabel = esPublico ? '<span class="hide-mobile">👤 VISTA PÚBLICA</span>' : `<span class="hide-mobile">👤 ${usuario} | Rol: <span style="color: #3b82f6;">${rol}</span></span>`;
+    const userLabel = esPublico ? '<span class="hide-mobile">👤 VISTA PÚBLICA</span>' : `<span class="hide-mobile">👤 ${escaparHTML(usuario)} | Rol: <span style="color: #3b82f6;">${escaparHTML(rol)}</span></span>`;
 
     const btnAccion = !esPublico
         ? `<button class="btn-logout" onclick="cerrarSesion()"><i class="fas fa-sign-out-alt"></i> <span class="hide-mobile">Cerrar Sesión</span></button>`
@@ -153,7 +191,7 @@ class AppTopbar extends HTMLElement {
       <div class="topbar-internal">
         <div class="topbar-left">
             <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
-            <span class="topbar-title">${titulo}</span>
+            <span class="topbar-title">${escaparHTML(titulo)}</span>
         </div>
         <div class="topbar-right">
           <span class="user-label">${userLabel}</span>
@@ -250,7 +288,9 @@ window.alert = function(message) {
             </div>`;
         document.body.appendChild(overlay);
     }
-    document.getElementById('custom-alert-message').innerHTML = String(message).replace(/\n/g, '<br>');
+    const cuerpo = document.getElementById('custom-alert-message');
+    cuerpo.style.whiteSpace = 'pre-line';
+    cuerpo.textContent = String(message);   // texto plano: un mensaje no puede inyectar HTML
 
     overlay.style.display = 'flex';
     overlay.style.position = 'fixed';

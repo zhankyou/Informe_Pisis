@@ -1,0 +1,8 @@
+instancia/
+__pycache__/
+*.pyc
+.env
+.env.*
+client_secret*.json
+token*.json
+*.log
