@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultas SER124DREC - INFORME APS</title>
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/app.css?v=2">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="/static/js/layout.js?v=10"></script>
+  <script type="module" src="/static/js/consultas.js?v=2"></script>
+</head>
+<body>
+<app-sidebar active-menu="consultas"></app-sidebar>
+<div class="main-content">
+  <app-topbar titulo="Consultas y validación · SER124DREC"></app-topbar>
+  <main class="vista">
+    <section id="sinAcceso" class="aviso-sesion oculto" role="alert"><i class="fas fa-lock"></i>
+      <p>Inicie sesión con un usuario administrador o coordinador.</p><a class="btn" href="/login">Iniciar sesión</a></section>
+
+    <div id="contenido" class="oculto" style="display:grid;gap:16px">
+      <header class="encabezado">
+        <div>
+          <h1>Consultar, corregir y validar</h1>
+          <p>Revise lo registrado por tipo, corrija lo que PISIS rechazaría y descargue los Excel de validación.</p>
+        </div>
+        <div class="acciones">
+          <button class="btn btn-verde" data-accion="excel"><i class="fas fa-file-excel"></i> Excel de validación</button>
+          <button class="btn btn-sec" data-accion="item13"><i class="fas fa-file-invoice-dollar"></i> Item 13 (Excel)</button>
+          <button class="btn btn-sec solo-admin" data-accion="papelera"><i class="fas fa-trash-restore"></i> Papelera</button>
+          <a class="btn btn-sec" href="/financiero"><i class="fas fa-arrow-left"></i> Financiero</a>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="barra-herramientas">
+          <div class="campo" style="min-width:300px"><label for="fRecurso">ID Recurso</label><select id="fRecurso"></select></div>
+          <div class="campo"><label for="fPeriodo">Mes de reporte</label><input type="month" id="fPeriodo"></div>
+          <div class="campo buscador" style="flex:1;min-width:240px"><label for="fTexto">Buscar</label><i class="fas fa-search"></i>
+            <input id="fTexto" type="search" placeholder="N° contrato, acto, póliza, contratista…"></div>
+          <label style="display:flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="fErrores"> Solo con hallazgos</label>
+        </div>
+      </section>
+
+      <nav class="pestanas" id="pestanas" role="tablist" aria-label="Tipos de registro"></nav>
+
+      <section class="panel" style="padding:0">
+        <div class="tabla-envoltura" style="border:none;max-height:62vh;overflow:auto" id="tablaCaja"></div>
+      </section>
+      <nav class="paginacion" aria-label="Paginación"><span id="infoPagina">—</span><div class="paginas" id="paginas"></div></nav>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlgPapelera">
+  <div class="dlg-cab"><h2>Papelera SER124DREC</h2><button type="button" class="icono" data-cerrar aria-label="Cerrar"><i class="fas fa-times"></i></button></div>
+  <div class="dlg-cuerpo" id="contenidoPapelera"></div>
+</dialog>
+</body>
+</html>

@@ -1,67 +1,59 @@
 # -*- coding: utf-8 -*-
-import os
+"""Raíz de la aplicación INFORME APS.
+
+Árbol (ver estructura.txt):
+    app.py → modulos/nucleo (config, db, seguridad, guardia, vistas)
+           → ramas de dominio: accesos, resolucion_2026, cronograma, indicadores,
+             informes, ponderacion, pagos  (cada una expone ``registrar(app)``)
+"""
 import logging
-from flask import Flask, jsonify
+import os
+
+from flask import Flask
 from flask_cors import CORS
-from dotenv import load_dotenv
 
-# Importación de extensiones de Seguridad, Limite y Caché
-from modulos.limitador import limiter
-from modulos.seguridad import cache
+from modulos import (accesos, cronograma, indicadores, informes, pagos, ponderacion, reportes, resolucion_2026,
+                     tablero)
+from modulos.nucleo.config import DIR_STATIC, ORIGENES_CORS
+from modulos.nucleo.extensiones import cache, limiter
+from modulos.nucleo.guardia import registrar_guardia
+from modulos.nucleo.respuestas import ok
+from modulos.nucleo.vistas import vistas_bp
 
-# Importación de Módulos Locales
-from modulos.db_config import engine
-from modulos.Resolucion_2026 import registrar_modulos_2026
-from modulos.informe_entidades import informe_bp
-from modulos.matriz_ponderacion import ponderacion_bp
+logging.basicConfig(level=logging.INFO, format="%(asctime)s | [%(levelname)s] | %(message)s")
 
-# Importación de Rutas Refactorizadas
-from modulos.rutas_vistas import vistas_bp
-from modulos.rutas_api import api_bp
-
-load_dotenv()
-os.environ["PGCLIENTENCODING"] = "utf-8"
-logging.basicConfig(level=logging.INFO, format='%(asctime)s | [%(levelname)s] | %(message)s')
-
-# Inicialización de Flask
-app = Flask(__name__)
-
-# Configuración estricta de CORS
-CORS(app, resources={r"/*": {"origins": "*"}})
-
-# Inicialización de extensiones
-limiter.init_app(app)
-cache.init_app(app)
+RAMAS = (accesos, resolucion_2026, cronograma, indicadores, informes, ponderacion, pagos, reportes, tablero)
 
 
-# Inyección Global de Cabeceras de Seguridad Estrictas
-@app.after_request
-def aplicar_cabeceras_seguridad(response):
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['X-Frame-Options'] = 'DENY'
-    response.headers['X-XSS-Protection'] = '1; mode=block'
-    response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
-    return response
+def crear_app() -> Flask:
+    app = Flask(__name__, static_folder=str(DIR_STATIC), static_url_path="/static")
+    app.config["JSON_AS_ASCII"] = False
+    app.json.ensure_ascii = False
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 3600     # estáticos versionados con ?v=
+
+    # CORS solo para los orígenes configurados (antes: cualquier sitio, "*").
+    if ORIGENES_CORS:
+        CORS(app, resources={r"/api/*": {"origins": ORIGENES_CORS}})
+
+    limiter.init_app(app)
+    cache.init_app(app)
+    registrar_guardia(app)
+
+    app.register_blueprint(vistas_bp)
+    for rama in RAMAS:
+        rama.registrar(app)
+
+    @app.get("/api/v1/salud")
+    def salud():
+        return ok("Servicio disponible.")
+
+    return app
 
 
-# Registro de Blueprints y Módulos
-registrar_modulos_2026(app)
-app.register_blueprint(informe_bp)
-app.register_blueprint(ponderacion_bp)
-app.register_blueprint(vistas_bp)
-app.register_blueprint(api_bp)
-
-
-# Manejador Global de Límite de Peticiones
-@app.errorhandler(429)
-def ratelimit_handler(e):
-    return jsonify({"status": "error", "message": "Límite de solicitudes excedido. Error 429."}), 429
-
+app = crear_app()
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT_INFORMES", 5050))
-    # Control de debug mediante variable de entorno para evitar exposición en producción
+    puerto = int(os.getenv("PORT_INFORMES", "5050"))
     modo_debug = os.getenv("FLASK_ENV", "production") == "development"
-
-    logging.info(f"Iniciado en http://0.0.0.0:{port} | Modo Debug: {modo_debug}")
-    app.run(host="0.0.0.0", port=port, debug=modo_debug)
+    logging.info("Iniciado en http://0.0.0.0:%s | Modo Debug: %s", puerto, modo_debug)
+    app.run(host="0.0.0.0", port=puerto, debug=modo_debug)

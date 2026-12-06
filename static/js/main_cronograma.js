@@ -3,6 +3,9 @@ const diasSemanaFull = ["DOMINGO", "LUNES", "MARTES", "MIERCOLES", "JUEVES", "VI
 const anioActual = new Date().getFullYear();
 
 function checkEditability(fechaObj) {
+  // El administrador puede corregir meses anteriores; los demás solo el mes actual en adelante.
+  const rolSesion = (sessionStorage.getItem('rol_usuario') || localStorage.getItem('rol_usuario') || '').toLowerCase();
+  if (rolSesion.includes('admin')) return true;
   const hoy = new Date();
   const mesEval = new Date(fechaObj.getFullYear(), fechaObj.getMonth(), 1);
   const mesActual = new Date(hoy.getFullYear(), hoy.getMonth(), 1);

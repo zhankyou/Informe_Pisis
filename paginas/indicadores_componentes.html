@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Indicadores de componentes - INFORME APS</title>
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/app.css?v=2">
+  <link rel="stylesheet" href="/static/css/indicadores.css?v=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="/static/js/layout.js?v=10"></script>
+  <script type="module" src="/static/js/indicadores.js?v=4"></script>
+</head>
+<body data-tipo="componentes">
+<app-sidebar active-menu="indicadores_componentes"></app-sidebar>
+<div class="main-content">
+  <app-topbar titulo="Indicadores de componentes"></app-topbar>
+  <main class="vista">
+    <header class="encabezado">
+      <div><h1>Indicadores de componentes</h1><p>Indicadores municipales del mes (los diligencia la coordinación).</p></div>
+      <div class="acciones">
+        <button class="btn btn-sec solo-gestor oculto" data-accion="excel"><i class="fas fa-file-excel"></i> Excel del mes</button>
+        <button class="btn btn-sec" data-accion="imprimir"><i class="fas fa-print"></i> Imprimir</button>
+      </div>
+    </header>
+
+    <ol class="pasos" id="pasos"><li class="actual">Elija el mes</li><li>Habilite la edición (coordinación)</li><li>Diligencie los indicadores</li><li>Guarde</li></ol>
+
+    <section class="panel">
+      <div class="barra-herramientas">
+        
+        <div class="campo"><label for="selMes">Mes</label><input type="month" id="selMes"></div>
+        <span id="estadoAcceso"></span>
+        <button class="btn" data-accion="habilitar" id="btnHabilitar"><i class="fas fa-key"></i> Editar</button>
+        <button class="btn btn-sec oculto" data-accion="salir" id="btnSalir"><i class="fas fa-sign-out-alt"></i> Terminar edición</button>
+      </div>
+    </section>
+
+    <section class="panel solo-gestor oculto" id="panelAvance">
+      <h2><i class="fas fa-th"></i> Avance de los territorios <small id="lblAvance"></small></h2>
+      <div class="avance" id="avance"></div>
+    </section>
+
+    <div id="grupos"></div>
+
+    <div class="pie-guardar" id="pieGuardar">
+      <div><b id="lblProgreso">0 de 0</b> indicadores diligenciados<div class="progreso"><i id="barraProgreso"></i></div></div>
+      <button class="btn btn-verde" data-accion="guardar" id="btnGuardar" disabled><i class="fas fa-save"></i> Guardar indicadores</button>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlgCodigo" class="chico">
+  <form method="dialog" id="formCodigo">
+    <div class="dlg-cab"><h2>Código del territorio</h2><button type="button" class="icono" data-cerrar aria-label="Cerrar"><i class="fas fa-times"></i></button></div>
+    <div class="dlg-cuerpo">
+      <p class="ayuda-linea">Escriba el código de 8 dígitos que la coordinación entregó a su territorio. Tras 3 intentos fallidos el territorio se bloquea.</p>
+      <div class="campo"><label for="inputCodigo">Código</label><input id="inputCodigo" inputmode="numeric" maxlength="8" autocomplete="one-time-code" style="font-size:1.3rem;letter-spacing:.3em;text-align:center"></div>
+      <div id="notaCodigo" class="nota error oculto" style="margin-top:10px"></div>
+    </div>
+    <div class="dlg-pie"><button type="button" class="btn btn-sec" data-cerrar>Cancelar</button><button class="btn" id="btnValidar"><i class="fas fa-unlock"></i> Ingresar</button></div>
+  </form>
+</dialog>
+</body>
+</html>
