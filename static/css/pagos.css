@@ -35,3 +35,9 @@
 .previa { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
 .previa div { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: .78rem; color: var(--gris); }
 .previa b { display: block; color: var(--texto); font-size: .92rem; }
+/* N° de egreso de Tesorería: visible en la tarjeta y marcado si falta o se repite */
+.contrato-egresos { font-size: .8rem; color: #334155; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.contrato-egresos i { color: var(--azul-2); }
+.egreso { color: var(--azul-2); }
+.chip.sin-egreso { background: var(--rojo-suave); color: var(--rojo); }
+.chip.repetido { background: var(--ambar-suave); color: var(--ambar); }

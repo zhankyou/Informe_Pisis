@@ -69,6 +69,9 @@ def registrar_guardia(app):
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if request.path.startswith("/api/"):
             h.setdefault("Cache-Control", "no-store")   # datos personales: nunca en caché
+        elif request.path.startswith("/static/") and request.path.endswith((".js", ".css")):
+            # Siempre se revalida (304 si no cambió): los módulos que importa cada página no llevan ?v=.
+            h["Cache-Control"] = "no-cache"
         return respuesta
 
     @app.errorhandler(HTTPException)

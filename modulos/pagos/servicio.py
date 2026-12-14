@@ -125,13 +125,26 @@ def totales(contratos: list) -> dict:
 
 
 # --- Consultas --------------------------------------------------------------------------
+def marcar_egresos(contratos: list, repetidos: set) -> list:
+    """Estado del N° de egreso por cuenta (OK, SIN EGRESO, REPETIDO) y resumen por contrato."""
+    for k in contratos:
+        for c in k["cuentas"]:
+            clave = repo.clave_egreso(c.get("numero_egreso"))
+            c["estado_egreso"] = "SIN EGRESO" if not clave else ("REPETIDO" if clave in repetidos else "OK")
+        k["resumen"]["egresos"] = [c["numero_egreso"] for c in k["cuentas"] if c.get("numero_egreso")]
+        k["resumen"]["cuentas_sin_egreso"] = sum(1 for c in k["cuentas"] if c["estado_egreso"] == "SIN EGRESO")
+        k["resumen"]["egresos_repetidos"] = sum(1 for c in k["cuentas"] if c["estado_egreso"] == "REPETIDO")
+    return contratos
+
+
 def consultar(texto="", documento="", contrato="", estado="todos", papelera=False):
     with engine.connect() as conn:
         filas = repo.listar(conn, texto_corto(texto, 100), calc.clave_documento(documento),
                             calc.clave_contrato(contrato), papelera)
+        repetidos = set() if papelera else repo.egresos_repetidos(conn)
     if papelera:
         return filas, {}
-    contratos = agrupar(filas)
+    contratos = marcar_egresos(agrupar(filas), repetidos)
     if estado in ("activo", "cerrado"):
         contratos = [c for c in contratos if c["resumen"]["estado"] == estado]
     contratos.sort(key=lambda c: c["ultima_actividad"], reverse=True)
@@ -141,7 +154,8 @@ def consultar(texto="", documento="", contrato="", estado="todos", papelera=Fals
 def obtener_contrato(documento, contrato):
     with engine.connect() as conn:
         cuentas = repo.cuentas_de_contrato(conn, calc.clave_documento(documento), calc.clave_contrato(contrato))
-    return armar_contrato(cuentas) if cuentas else None
+        repetidos = repo.egresos_repetidos(conn) if cuentas else set()
+    return marcar_egresos([armar_contrato(cuentas)], repetidos)[0] if cuentas else None
 
 
 # --- Escrituras --------------------------------------------------------------------------

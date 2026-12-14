@@ -92,3 +92,15 @@ def restaurar(conn, pid: int, usuario: str) -> bool:
                             f"actualizado_por = :u, actualizado_en = CURRENT_TIMESTAMP "
                             f"WHERE id = :id AND eliminado_en IS NOT NULL"), {"u": usuario, "id": pid})
     return res.rowcount == 1
+
+
+def clave_egreso(valor) -> str:
+    """'eg- 345 ' → 'EG-345': así se comparan egresos escritos de forma distinta."""
+    return "".join(str(valor or "").split()).upper()
+
+
+def egresos_repetidos(conn) -> set:
+    """Egresos usados en más de una cuenta activa (en cualquier contrato)."""
+    sql = (f"SELECT UPPER(REGEXP_REPLACE(numero_egreso, '\\s+', '', 'g')) FROM {TABLA} "
+           f"WHERE {_ACTIVA} AND COALESCE(TRIM(numero_egreso), '') <> '' GROUP BY 1 HAVING COUNT(*) > 1")
+    return {r[0] for r in conn.execute(text(sql))}
