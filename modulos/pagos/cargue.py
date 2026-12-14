@@ -7,6 +7,7 @@ modifica ni se borra. La confirmación repite la revisión dentro de la
 transacción, así dos cargues simultáneos no duplican.
 """
 import io
+import re
 
 import pandas as pd
 
@@ -18,21 +19,35 @@ from modulos.pagos.servicio import ErrorNegocio, preparar_cuenta
 
 MAX_FILAS = 5000
 ALIAS = {
-    "numero_documento": ["numero_documento", "documento", "cedula", "num_documento", "nro_documento", "cc"],
+    "numero_documento": ["numero_documento", "documento", "cedula", "num_documento", "nro_documento", "cc", "n_documento"],
     "nombre_completo": ["nombre_completo", "nombre", "contratista"],
-    "contrato": ["contrato", "numero_contrato", "num_contrato", "no_contrato"],
+    "contrato": ["contrato", "numero_contrato", "num_contrato", "no_contrato", "n_contrato", "nro_contrato"],
     "fecha_inicio_contrato": ["fecha_inicio_contrato", "fecha_inicio"],
     "fecha_terminacion_contrato": ["fecha_terminacion_contrato", "fecha_terminacion", "fecha_fin"],
     "link_secop": ["link_secop", "secop"],
     "numero_cdp": ["numero_cdp", "cdp"], "numero_rp": ["numero_rp", "rp"],
     "nombre_supervisor": ["nombre_supervisor", "supervisor"],
     "cedula_supervisor": ["cedula_supervisor", "cc_supervisor"],
-    "valor_contrato": ["valor_contrato", "valor"], "cuenta": ["cuenta", "numero_cuenta", "n_cuenta"],
+    "valor_contrato": ["valor_contrato", "valor"], "cuenta": ["cuenta", "numero_cuenta", "n_cuenta", "cuenta_n", "nro_cuenta"],
     "pago_mensual": ["pago_mensual", "pago_esperado"], "pago_real": ["pago_real", "valor_pagado"],
     "numero_egreso": ["numero_egreso", "egreso"], "adicion_contrato": ["adicion_contrato", "adicion", "meses_adicion"],
     "observaciones": ["observaciones", "observacion"],
 }
-_INDICE_ALIAS = {normalizar_cadena(a).replace(" ", "_"): campo for campo, alias in ALIAS.items() for a in alias}
+def _clave_columna(nombre) -> str:
+    """'N° egreso (Tesorería)' → 'negresotesoreria': solo letras y números."""
+    return re.sub(r"[^a-z0-9]", "", normalizar_cadena(nombre))
+
+
+_INDICE_ALIAS = {_clave_columna(a): campo for campo, alias in ALIAS.items() for a in alias}
+
+
+def _columna(nombre) -> str:
+    clave = _clave_columna(nombre)
+    if clave in _INDICE_ALIAS:
+        return _INDICE_ALIAS[clave]
+    if "egreso" in clave:                 # "N° egreso (Tesorería)", "Comprobante de egreso"…
+        return "numero_egreso"
+    return clave
 
 
 def leer_archivo(archivo) -> list:
@@ -47,7 +62,7 @@ def leer_archivo(archivo) -> list:
     else:
         raise ErrorNegocio("Formato no soportado. Use la plantilla Excel (.xlsx) o CSV separado por ';'.")
     df = df.fillna("")
-    df.columns = [_INDICE_ALIAS.get(normalizar_cadena(c).replace(" ", "_"), normalizar_cadena(c)) for c in df.columns]
+    df.columns = [_columna(c) for c in df.columns]
     faltan = [c for c in ("numero_documento", "contrato", "pago_real") if c not in df.columns]
     if faltan:
         raise ErrorNegocio("Al archivo le faltan columnas: " + ", ".join(faltan) + ". Use la plantilla.")

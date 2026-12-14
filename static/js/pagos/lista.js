@@ -14,12 +14,29 @@ export function pintarKpis(t = {}) {
   ].join('');
 }
 
+const ESTADO_EGRESO = {
+  'SIN EGRESO': ['chip sin-egreso', 'Sin egreso', 'Falta registrar el N° de egreso de Tesorería'],
+  REPETIDO: ['chip repetido', 'Repetido', 'Este N° de egreso también está en otra cuenta activa'],
+};
+
+function celdaEgreso(c) {
+  const marca = ESTADO_EGRESO[c.estado_egreso];
+  return `<b class="egreso">${esc(c.numero_egreso || '—')}</b>${marca ? ` <span class="${marca[0]}" title="${marca[2]}">${marca[1]}</span>` : ''}`;
+}
+
+function lineaEgresos(r) {
+  const lista = (r.egresos || []).map(esc).join(' · ') || 'sin registrar';
+  const avisos = [r.cuentas_sin_egreso ? `<span class="chip sin-egreso">${r.cuentas_sin_egreso} sin egreso</span>` : '',
+    r.egresos_repetidos ? `<span class="chip repetido">${r.egresos_repetidos} repetido(s)</span>` : ''].join(' ');
+  return `<div class="contrato-egresos"><i class="fas fa-receipt"></i> <b>Egresos:</b> <span class="num">${lista}</span> ${avisos}</div>`;
+}
+
 function filaCuenta(c, puedeEliminar) {
   const borrar = puedeEliminar
     ? `<button class="icono peligro" data-accion="eliminar" data-id="${c.id}" title="Enviar a la papelera" aria-label="Eliminar cuenta ${esc(c.cuenta)}"><i class="fas fa-trash-alt"></i></button>` : '';
   return `<tr>
     <td><span class="n-cuenta">${esc(c.cuenta)}</span></td>
-    <td>${esc(c.numero_egreso || '—')}</td>
+    <td>${celdaEgreso(c)}</td>
     <td>${fecha(c.fecha_registro)}</td>
     <td class="d num">${moneda(c.pago_mensual)}</td>
     <td class="d num verde"><b>${moneda(c.pago_real)}</b></td>
@@ -49,6 +66,7 @@ function tarjeta(k, abierta, permisos) {
         </div>
         <div class="contrato-persona">${esc(k.nombre_completo)} <small>· CC ${esc(k.numero_documento)}</small></div>
         <div class="contrato-persona"><small>${fecha(r.fecha_inicio)} → ${fecha(r.fecha_terminacion_vigente)} · Cuentas ${r.cuentas_registradas}/${r.cuentas_proyectadas}</small></div>
+        ${lineaEgresos(r)}
       </div>
       <div class="cifras num">
         <div>Monto total<b>${moneda(r.monto_total_contrato)}</b></div>
@@ -74,7 +92,7 @@ function tarjeta(k, abierta, permisos) {
         ${secop ? `<a href="${esc(secop)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> Ver en SECOP</a>` : ''}
       </div>
       <div class="tabla-envoltura"><table class="cuentas">
-        <thead><tr><th>Cuenta</th><th>Egreso</th><th>Registrada</th><th class="d">Esperado</th><th class="d">Pagado</th>
+        <thead><tr><th>Cuenta</th><th>N° egreso (Tesorería)</th><th>Registrada</th><th class="d">Esperado</th><th class="d">Pagado</th>
           <th class="d">No cobrado</th><th class="d">Acumulado</th><th class="d">Saldo</th><th>Adición</th><th>Observaciones</th><th></th></tr></thead>
         <tbody>${k.cuentas.map((c) => filaCuenta(c, permisos.eliminar)).join('')}</tbody>
         <tfoot><tr><td colspan="3">Totales (${r.cuentas_registradas} cuentas)</td>

@@ -2,8 +2,9 @@
 """Informe de pagos en Excel y plantilla de cargue.
 
 Hojas del informe:
-  1. Resumen por contrato: monto total del contrato, total pagado, no cobrado, saldo…
-  2. Historial de pagos: cada cuenta con acumulado y saldo, con subtotal por contrato.
+  1. Resumen por contrato: monto total del contrato, total pagado, no cobrado, saldo, egresos…
+  2. Egresos: una fila por cuenta con su N° de egreso y estado (para cruzar con Tesorería).
+  3. Historial de pagos: cada cuenta con acumulado y saldo, con subtotal por contrato.
 """
 import io
 from datetime import datetime
@@ -42,12 +43,14 @@ COLUMNAS_RESUMEN = [
     ("Cuentas registradas", 11, "0", lambda c: c["resumen"]["cuentas_registradas"]),
     ("Cuentas proyectadas", 11, "0", lambda c: c["resumen"]["cuentas_proyectadas"]),
     ("Cuentas pendientes", 11, "0", lambda c: c["resumen"]["cuentas_pendientes"]),
+    ("N° egresos (Tesorería)", 28, None, lambda c: ", ".join(c["resumen"].get("egresos", []))),
+    ("Cuentas sin egreso", 10, "0", lambda c: c["resumen"].get("cuentas_sin_egreso", 0)),
     ("Estado", 10, None, lambda c: c["resumen"]["estado"].upper()),
     ("Link SECOP", 30, None, lambda c: c.get("link_secop")),
 ]
 SUMAR_RESUMEN = {"Valor inicial", "Valor adiciones", "MONTO TOTAL CONTRATO", "MONTO TOTAL PAGADO",
                  "MONTO NO COBRADO", "Saldo sin ejecutar", "Pendiente por facturar", "Cuentas registradas",
-                 "Cuentas proyectadas", "Cuentas pendientes"}
+                 "Cuentas proyectadas", "Cuentas pendientes", "Cuentas sin egreso"}
 
 COLUMNAS_HISTORIAL = [
     ("Documento", 14, None, "numero_documento"), ("Nombre completo", 30, None, "nombre_completo"),
@@ -155,10 +158,49 @@ def _hoja_historial(ws, contratos, filtros):
     ws.freeze_panes = "E5"
 
 
+COLUMNAS_EGRESOS = [
+    ("Documento", 14), ("Nombre completo", 32), ("N° contrato", 14), ("Cuenta N°", 9), ("N° egreso (Tesorería)", 18),
+    ("Estado del egreso", 16), ("Fecha registro", 16), ("Pago esperado", 15), ("Pago real", 15), ("Observaciones", 40),
+]
+COLORES_ESTADO = {"SIN EGRESO": "FEE2E2", "REPETIDO": "FEF3C7"}
+
+
+def _hoja_egresos(ws, contratos, filtros):
+    """Una fila por cuenta, sin subtotales: lista para filtrar o cruzar (BUSCARV) con Tesorería."""
+    _titulo(ws, "Egresos de Tesorería por cuenta", filtros, len(COLUMNAS_EGRESOS))
+    _encabezado(ws, 4, [c[0] for c in COLUMNAS_EGRESOS])
+    fila = 5
+    for k in contratos:
+        for c in k["cuentas"]:
+            estado = c.get("estado_egreso", "OK")
+            valores = [k["numero_documento"], k["nombre_completo"], k["contrato"], c.get("cuenta"),
+                       c.get("numero_egreso") or None, estado, c.get("fecha_registro"), c.get("pago_mensual"),
+                       c.get("pago_real"), c.get("observaciones")]
+            for col, valor in enumerate(valores, start=1):
+                celda = ws.cell(row=fila, column=col, value=valor)
+                celda.border = BORDE
+                if col in (8, 9):
+                    celda.number_format = MONEDA
+                if col == 5:
+                    celda.number_format = "@"       # el egreso se conserva como texto (no pierde ceros)
+            if estado in COLORES_ESTADO:
+                for col in (5, 6):
+                    ws.cell(row=fila, column=col).fill = PatternFill("solid", fgColor=COLORES_ESTADO[estado])
+            fila += 1
+    for col, (_, ancho) in enumerate(COLUMNAS_EGRESOS, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = ancho
+    ws.freeze_panes = "A5"
+    if fila > 5:
+        ws.auto_filter.ref = f"A4:{get_column_letter(len(COLUMNAS_EGRESOS))}{fila - 1}"
+    ws.cell(row=fila + 1, column=1, value="Estado del egreso: OK · SIN EGRESO (falta registrarlo) · "
+                                          "REPETIDO (el mismo número está en otra cuenta activa).").font = Font(italic=True)
+
+
 def generar_informe(contratos: list, filtros: str = "") -> bytes:
     libro = Workbook()
     _hoja_resumen(libro.active, contratos, filtros)
     libro.active.title = "Resumen por contrato"
+    _hoja_egresos(libro.create_sheet("Egresos"), contratos, filtros)
     _hoja_historial(libro.create_sheet("Historial de pagos"), contratos, filtros)
     for ws in libro.worksheets:
         ws.page_setup.orientation = "landscape"
