@@ -14,6 +14,7 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Border, Side
 
 from modulos.reportes import datos
+from modulos.nucleo.excel_seguro import neutralizar_formulas
 
 PLANTILLAS = Path(__file__).resolve().parent / "plantillas"
 MONEDA = '"$" #,##0'
@@ -44,6 +45,7 @@ def _escribir(ws, fila, columna_inicial, valores, formatos=None):
 
 def _guardar(wb) -> bytes:
     salida = io.BytesIO()
+    neutralizar_formulas(wb)
     wb.save(salida)
     return salida.getvalue()
 

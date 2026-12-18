@@ -12,6 +12,7 @@ from datetime import datetime
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from modulos.nucleo.excel_seguro import neutralizar_formulas
 
 MONEDA = '"$" #,##0;[Red]-"$" #,##0'
 PORCENTAJE = '0.00"%"'
@@ -207,6 +208,7 @@ def generar_informe(contratos: list, filtros: str = "") -> bytes:
         ws.page_setup.fitToWidth = 1
         ws.sheet_properties.pageSetUpPr.fitToPage = True
     salida = io.BytesIO()
+    neutralizar_formulas(libro)
     libro.save(salida)
     return salida.getvalue()
 
@@ -247,5 +249,6 @@ def generar_plantilla() -> bytes:
                             "se omite. Nada existente se modifica ni se borra."])
     ayuda.column_dimensions["A"].width, ayuda.column_dimensions["B"].width = 28, 90
     salida = io.BytesIO()
+    neutralizar_formulas(libro)
     libro.save(salida)
     return salida.getvalue()

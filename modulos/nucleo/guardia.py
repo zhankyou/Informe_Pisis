@@ -12,7 +12,7 @@ from flask import g, request
 from werkzeug.exceptions import HTTPException
 
 from modulos.nucleo.config import MAX_CARGA_MB
-from modulos.nucleo.respuestas import error
+from modulos.nucleo.respuestas import DATO_INVALIDO, error, error_interno
 from modulos.nucleo.seguridad import decodificar_token, token_de_peticion
 
 # (métodos, patrón) que se pueden usar sin iniciar sesión.
@@ -32,6 +32,15 @@ RUTAS_PUBLICAS = [
 _PUBLICAS = [(metodos, re.compile(rf"^{patron}$")) for metodos, patron in RUTAS_PUBLICAS]
 PREFIJO_INTEGRACION = "/api/v1/integracion/"
 
+# Solo el propio sitio y las librerías que ya usan las páginas. 'unsafe-inline' se mantiene porque las
+# páginas antiguas usan scripts y onclick en línea; frame-ancestors/object-src/base-uri sí cierran vías de ataque.
+CSP = ("default-src 'self'; "
+       "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+       "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; "
+       "img-src 'self' data: blob: https://images.unsplash.com; "
+       "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
+
 
 def _es_publica(ruta: str, metodo: str) -> bool:
     metodo = "GET" if metodo == "HEAD" else metodo
@@ -46,6 +55,10 @@ def registrar_guardia(app):
         ruta = request.path
         if not ruta.startswith("/api/") or request.method == "OPTIONS":
             return None
+        # Un byte nulo nunca es un dato legítimo en texto y PostgreSQL lo rechaza con error 500.
+        if any("\x00" in v for v in (*request.args.values(), *request.form.values())) \
+                or (request.is_json and b"\\u0000" in request.get_data(cache=True)):
+            return error(DATO_INVALIDO, 400)
         if ruta.startswith(PREFIJO_INTEGRACION):
             return None  # la valida modulos.pagos.integracion con X-API-Key
         g.usuario = decodificar_token(token_de_peticion())
@@ -65,6 +78,7 @@ def registrar_guardia(app):
         h.setdefault("X-Frame-Options", "DENY")
         h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        h.setdefault("Content-Security-Policy", CSP)
         if request.is_secure:
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if request.path.startswith("/api/"):
@@ -88,7 +102,7 @@ def registrar_guardia(app):
 
     @app.errorhandler(Exception)
     def _error_no_controlado(exc):
-        logging.exception("Error no controlado en %s %s", request.method, request.path)
         if request.path.startswith("/api/"):
-            return error("Ocurrió un error interno. Intente de nuevo o contacte al administrador.", 500)
+            return error_interno(exc, "Ocurrió un error interno. Intente de nuevo o contacte al administrador.")
+        logging.exception("Error no controlado en %s %s", request.method, request.path)
         return "Error interno del servidor.", 500

@@ -9,6 +9,7 @@ from openpyxl.utils import get_column_letter
 from sqlalchemy import text
 
 from modulos.indicadores.catalogo import COBERTURA, COMPONENTES, TERRITORIOS
+from modulos.nucleo.excel_seguro import neutralizar_formulas
 
 AZUL = "004B87"
 
@@ -84,5 +85,6 @@ def excel_indicadores(conn, mes: str) -> bytes:
                                      ind["fuente"]], start=1):
             leyenda.cell(row=r, column=col, value=valor).alignment = Alignment(wrap_text=True, vertical="top")
     salida = io.BytesIO()
+    neutralizar_formulas(wb)
     wb.save(salida)
     return salida.getvalue()
