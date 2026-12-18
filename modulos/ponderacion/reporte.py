@@ -8,6 +8,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from sqlalchemy import text
+from modulos.nucleo.excel_seguro import neutralizar_formulas
 
 AZUL, MONEDA = "004B87", '"$" #,##0'
 CATEGORIAS = {"ENFERMERIA": "Prof. Enfermería", "MEDICINA": "Prof. Medicina", "PSICOLOGIA": "Prof. Psicología",
@@ -107,5 +108,6 @@ def excel(filas: list) -> bytes:
           [["TOTAL", res["registros"], res["valor_contrato"], res["valor_cobrar"], res["cumplimiento"]]],
           {3: MONEDA, 4: MONEDA})
     salida = io.BytesIO()
+    neutralizar_formulas(wb)
     wb.save(salida)
     return salida.getvalue()

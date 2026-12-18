@@ -14,6 +14,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from sqlalchemy import text
+from modulos.nucleo.excel_seguro import neutralizar_formulas
 
 FASES = {  # nombre → color de la convención del anexo
     "INCORPORACION": ("Incorporación", "B4A7D6"),
@@ -122,5 +123,6 @@ def generar(conn, anio: int, parametros: dict, semanas: int = 53) -> bytes:
         ws.cell(row=fila, column=3).fill = PatternFill("solid", fgColor=color)
     ws.freeze_panes = "D11"
     salida = io.BytesIO()
+    neutralizar_formulas(wb)
     wb.save(salida)
     return salida.getvalue()

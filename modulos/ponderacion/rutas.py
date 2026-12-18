@@ -84,6 +84,7 @@ def actualizar_registro(id_registro):
 
 
 @ponderacion_bp.route('/api/ponderacion/<categoria>', methods=['GET'])
+@roles_requeridos(*GESTORES, inyectar=False)   # datos de personal: no para el rol público
 def obtener_registros(categoria):
     busqueda = request.args.get('q', '').strip().upper()
 

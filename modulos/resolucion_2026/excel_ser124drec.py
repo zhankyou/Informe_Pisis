@@ -16,6 +16,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from modulos.nucleo.texto import normalizar_cadena
 from modulos.resolucion_2026.anexo_ser124drec import POR_CLAVE, TIPO_ID_ENTIDAD, TIPOS
+from modulos.nucleo.excel_seguro import neutralizar_formulas
 
 VERDE, AZUL = "1F6E43", "004B87"
 _lado = Side(style="thin", color="BFBFBF")
@@ -121,6 +122,7 @@ def libro(datos_por_tipo: dict, parametros: dict, inicio="", fin="", hallazgos=N
     ], start=1):
         ayuda.cell(row=r, column=1, value=texto)
     salida = io.BytesIO()
+    neutralizar_formulas(wb)
     wb.save(salida)
     return salida.getvalue()
 

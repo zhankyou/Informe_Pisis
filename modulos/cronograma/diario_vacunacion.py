@@ -20,6 +20,11 @@ def serialize_row(row):
     return d
 
 
+COLUMNAS_VACUNACION = ("fecha", "dupla", "lugar", "horario", "vacunador", "tel_vacunador", "anotador",
+                       "tel_anotador", "profesional_valoracion", "tel_profesional", "desistimientos",
+                       "tel_desistimientos", "observaciones", "hora_inicio", "hora_fin")
+
+
 def registrar_rutas_diario(bp):
     @bp.route('/api/cronograma/diario', methods=['GET'])
     def get_diario():
@@ -46,8 +51,12 @@ def registrar_rutas_diario(bp):
 
     @bp.route('/api/cronograma/diario', methods=['POST'])
     def save_diario():
-        datos = request.json
-        record_id = datos.pop('id', None)
+        crudo = request.get_json(silent=True) or {}
+        record_id = crudo.get('id')
+        # Lista blanca: los nombres de columna nunca salen del navegador (evita inyección SQL por las claves).
+        datos = {k: crudo[k] for k in COLUMNAS_VACUNACION if k in crudo}
+        if not datos:
+            return jsonify({"status": "error", "msg": "No hay datos para guardar."}), 400
 
         try:
             with engine.begin() as conn:
