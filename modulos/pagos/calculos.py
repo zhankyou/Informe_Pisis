@@ -5,8 +5,9 @@ Antes estas cuentas estaban copiadas tres veces en el HTML; ahora el servidor es
 la única fuente de verdad y la página solo muestra el resultado.
 """
 import calendar
+import math
 import re
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from modulos.nucleo.texto import p_dat
@@ -35,7 +36,7 @@ def clave(documento, contrato) -> str:
     return f"{clave_documento(documento)}|{clave_contrato(contrato)}"
 
 
-# --- Fechas (meses comerciales de 30 días) ---------------------------------------
+# --- Fechas (para el dinero, un día vale 1/30 de mes) ---------------------------------------
 def a_fecha(valor):
     """date desde date, 'AAAA-MM-DD' o 'DD/MM/AAAA' (None si no es válida)."""
     if isinstance(valor, date):
@@ -51,24 +52,39 @@ def sumar_meses(fecha: date, meses: int) -> date:
     return date(anio, mes, min(fecha.day, calendar.monthrange(anio, mes)[1]))
 
 
+def sumar_plazo(fecha: date, meses: int, dias: int) -> date:
+    return sumar_meses(fecha, meses) + timedelta(days=dias)
+
+
+def restar_plazo(fecha: date, meses: int, dias: int) -> date:
+    """Inversa de ``sumar_plazo``: primero los días y luego los meses."""
+    return sumar_meses(fecha - timedelta(days=dias), -meses)
+
+
 def duracion_comercial(inicio: date, fin: date):
-    """(meses, días) entre dos fechas incluyendo ambas, con meses de 30 días."""
+    """(meses, días) entre dos fechas incluyendo ambas: meses de fecha a fecha y días sueltos.
+
+    Del 1-mar al 31-ago son 6 meses exactos; 30 días sueltos cuentan como un mes.
+    """
     if not inicio or not fin or fin < inicio:
         return 0, 0
-    meses = (fin.year - inicio.year) * 12 + (fin.month - inicio.month)
-    dias = fin.day - inicio.day + 1
-    if dias <= 0:
+    meses = (fin.year - inicio.year) * 12 + fin.month - inicio.month + 1
+    while meses and sumar_meses(inicio, meses) > fin + timedelta(days=1):
         meses -= 1
-        dias += 30
-    if dias >= 30:
-        meses += dias // 30
-        dias %= 30
-    return max(meses, 0), dias
+    dias = (fin - sumar_meses(inicio, meses)).days + 1
+    return (meses + 1, dias - 30) if dias >= 30 else (meses, dias)
 
 
 def texto_duracion(meses: int, dias: int) -> str:
     """Formato histórico de ``numero_pagos``: '5' o '5,12' (meses,días)."""
     return f"{meses},{dias}" if dias else str(meses)
+
+
+def texto_plazo(meses: int, dias: int) -> str:
+    """Para mostrar: '4 meses y 15 días', '1 mes', '20 días'."""
+    partes = [f"{n} {uno if n == 1 else varios}" for n, uno, varios in
+              ((meses, "mes", "meses"), (dias, "día", "días")) if n]
+    return " y ".join(partes) or "0 días"
 
 
 def leer_duracion(texto):
@@ -89,37 +105,46 @@ def _num(valor) -> float:
 
 
 # --- Resumen de un contrato --------------------------------------------------------
-def resumen_contrato(cuentas: list, adicion_extra: int = 0) -> dict:
+def adicion_de(cuenta: dict):
+    """(meses, días) de adición de una cuenta."""
+    return int(cuenta.get("adicion_contrato") or 0), int(cuenta.get("adicion_dias") or 0)
+
+
+def en_meses(plazo) -> float:
+    return plazo[0] + plazo[1] / 30
+
+
+def resumen_contrato(cuentas: list, adicion_extra=(0, 0)) -> dict:
     """Totales de un contrato a partir de sus cuentas (filas de la tabla).
 
-    ``adicion_extra`` permite simular una nueva adición antes de guardarla.
+    ``adicion_extra`` (meses, días) permite simular una nueva adición antes de guardarla.
     """
     if not cuentas:
         return {}
     ordenadas = sorted(cuentas, key=lambda c: (int(c.get("cuenta") or 0), c.get("id") or 0))
     base = ordenadas[0]
     inicio = a_fecha(base.get("fecha_inicio_contrato"))
-    adicion = max([int(c.get("adicion_contrato") or 0) for c in ordenadas] + [adicion_extra])
+    adicion_registrada = max((adicion_de(c) for c in ordenadas), key=en_meses)
+    adicion = max(adicion_registrada, adicion_extra, key=en_meses)
     fines = [f for f in (a_fecha(c.get("fecha_terminacion_contrato")) for c in ordenadas) if f]
-    adicion_registrada = max(int(c.get("adicion_contrato") or 0) for c in ordenadas)
     fin_vigente_registrado = max(fines) if fines else None
-    fin_inicial = sumar_meses(fin_vigente_registrado, -adicion_registrada) if fin_vigente_registrado else None
-    fin_vigente = sumar_meses(fin_inicial, adicion) if fin_inicial else None
+    fin_inicial = restar_plazo(fin_vigente_registrado, *adicion_registrada) if fin_vigente_registrado else None
+    fin_vigente = sumar_plazo(fin_inicial, *adicion) if fin_inicial else None
 
     if inicio and fin_inicial:
         meses, dias = duracion_comercial(inicio, fin_inicial)
     else:
         meses, dias = leer_duracion(base.get("numero_pagos"))
-    meses_pactados = meses + dias / 30
+    meses_pactados = en_meses((meses, dias))
     if inicio and fin_vigente:
         m_tot, d_tot = duracion_comercial(inicio, fin_vigente)
         cuentas_proyectadas = m_tot + (1 if d_tot else 0)
     else:
-        cuentas_proyectadas = meses + (1 if dias else 0) + adicion
+        cuentas_proyectadas = math.ceil(((meses + adicion[0]) * 30 + dias + adicion[1]) / 30)
 
     valor_inicial = _num(base.get("valor_contrato"))
     promedio = valor_inicial / meses_pactados if meses_pactados else 0.0
-    valor_adiciones = round(promedio * adicion, 2)
+    valor_adiciones = round(promedio * en_meses(adicion), 2)
     monto_total = round(valor_inicial + valor_adiciones, 2)
 
     total_pagado = round(sum(_num(c.get("pago_real")) for c in ordenadas), 2)
@@ -134,7 +159,10 @@ def resumen_contrato(cuentas: list, adicion_extra: int = 0) -> dict:
         "fecha_terminacion_inicial": fin_inicial.isoformat() if fin_inicial else None,
         "fecha_terminacion_vigente": fin_vigente.isoformat() if fin_vigente else None,
         "duracion_pactada": texto_duracion(meses, dias),
-        "meses_adicion": adicion,
+        "duracion_texto": texto_plazo(meses, dias),
+        "meses_adicion": adicion[0],
+        "dias_adicion": adicion[1],
+        "adicion_texto": texto_plazo(*adicion) if any(adicion) else "",
         "valor_inicial": valor_inicial,
         "valor_mensual_promedio": round(promedio, 2),
         "valor_adiciones": valor_adiciones,
@@ -164,6 +192,7 @@ def historial(cuentas: list, monto_total: float) -> list:
         acumulado = round(acumulado + real, 2)
         salida.append({
             **c,
+            "adicion_texto": texto_plazo(*adicion_de(c)) if any(adicion_de(c)) else "",
             "pago_mensual": esperado,
             "pago_real": real,
             "no_cobrado": round(esperado - real, 2),

@@ -30,7 +30,8 @@ ALIAS = {
     "cedula_supervisor": ["cedula_supervisor", "cc_supervisor"],
     "valor_contrato": ["valor_contrato", "valor"], "cuenta": ["cuenta", "numero_cuenta", "n_cuenta", "cuenta_n", "nro_cuenta"],
     "pago_mensual": ["pago_mensual", "pago_esperado"], "pago_real": ["pago_real", "valor_pagado"],
-    "numero_egreso": ["numero_egreso", "egreso"], "adicion_contrato": ["adicion_contrato", "adicion", "meses_adicion"],
+    "numero_egreso": ["numero_egreso", "egreso"], "adicion_contrato": ["adicion_contrato", "adicion", "meses_adicion", "meses_de_adicion"],
+    "adicion_dias": ["adicion_dias", "dias_adicion", "dias_de_adicion"],
     "observaciones": ["observaciones", "observacion"],
 }
 def _clave_columna(nombre) -> str:

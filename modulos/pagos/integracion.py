@@ -62,7 +62,7 @@ def _publico(contrato: dict, con_historial: bool) -> dict:
     if con_historial:
         salida["historial"] = [
             {k: c.get(k) for k in ("cuenta", "numero_egreso", "fecha_registro", "pago_mensual", "pago_real",
-                                   "no_cobrado", "pagado_acumulado", "saldo_contrato", "adicion_contrato",
+                                   "no_cobrado", "pagado_acumulado", "saldo_contrato", "adicion_contrato", "adicion_dias",
                                    "fecha_terminacion_contrato", "observaciones")}
             for c in contrato["cuentas"]]
     return salida

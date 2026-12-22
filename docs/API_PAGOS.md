@@ -32,8 +32,10 @@ Roles: administrador y coordinador leen y registran; solo el administrador elimi
 | Campo | Cálculo |
 |---|---|
 | `valor_inicial` | Valor del contrato |
-| `valor_mensual_promedio` | valor inicial ÷ meses pactados (meses + días/30, meses comerciales de 30 días) |
-| `valor_adiciones` | promedio × meses de adición |
+| `valor_mensual_promedio` | valor inicial ÷ meses pactados (meses + días/30) |
+| `duracion_texto` | plazo pactado en palabras: «4 meses y 15 días» (`duracion_pactada` conserva el formato `4,15`) |
+| `meses_adicion`, `dias_adicion`, `adicion_texto` | adición vigente (la mayor registrada en sus cuentas) |
+| `valor_adiciones` | promedio × (meses de adición + días de adición/30) |
 | `monto_total_contrato` | valor inicial + adiciones |
 | `monto_total_pagado` | Σ pago real |
 | `monto_no_cobrado` | Σ (pago esperado − pago real) |

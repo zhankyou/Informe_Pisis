@@ -6,14 +6,15 @@ from modulos.pagos.esquema import SQL_CONTRATO, SQL_DOC, TABLA
 
 COLUMNAS = (
     "id, nombre_completo, numero_documento, contrato, valor_contrato, numero_pagos, cuenta, pago_mensual, "
-    "pago_real, fecha_registro, adicion_contrato, observaciones, numero_egreso, fecha_inicio_contrato, "
+    "pago_real, fecha_registro, adicion_contrato, adicion_dias, observaciones, numero_egreso, fecha_inicio_contrato, "
     "fecha_terminacion_contrato, link_secop, numero_cdp, numero_rp, nombre_supervisor, cedula_supervisor, "
     "creado_por, actualizado_por, actualizado_en, eliminado_en, eliminado_por"
 )
 CAMPOS_CONTRATO = ("nombre_completo", "numero_documento", "contrato", "valor_contrato", "numero_pagos",
                    "fecha_inicio_contrato", "link_secop", "numero_cdp", "numero_rp", "nombre_supervisor",
                    "cedula_supervisor")
-CAMPOS_CUENTA = ("cuenta", "pago_mensual", "pago_real", "numero_egreso", "adicion_contrato", "observaciones",
+CAMPOS_CUENTA = ("cuenta", "pago_mensual", "pago_real", "numero_egreso", "adicion_contrato", "adicion_dias",
+                 "observaciones",
                  "fecha_terminacion_contrato")
 _ACTIVA = "eliminado_en IS NULL"
 
