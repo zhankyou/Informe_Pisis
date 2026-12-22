@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/css/pagos.css?v=5">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="/static/js/layout.js?v=10"></script>
-  <script type="module" src="/static/js/pagos/principal.js?v=4"></script>
+  <script type="module" src="/static/js/pagos/principal.js?v=5"></script>
 </head>
 <body>
 <app-sidebar active-menu="seguimiento_pagos"></app-sidebar>
@@ -98,6 +98,12 @@
             <input id="nombre_completo" name="nombre_completo" data-cabecera required></div>
           <div class="campo"><label for="fecha_inicio_contrato">Fecha de inicio <span class="req">*</span></label>
             <input id="fecha_inicio_contrato" name="fecha_inicio_contrato" type="date" data-cabecera required></div>
+          <div class="campo"><label for="plazo_meses">Plazo: meses</label>
+            <input id="plazo_meses" type="number" min="0" max="120" step="1" data-cabecera>
+            <span class="ayuda">Meses y días calculan la terminación.</span></div>
+          <div class="campo"><label for="plazo_dias">Plazo: días</label>
+            <input id="plazo_dias" type="number" min="0" max="3650" step="1" data-cabecera>
+            <span class="ayuda">Ej.: 4 meses y 15 días, o solo 20 días.</span></div>
           <div class="campo"><label for="fecha_terminacion_contrato">Terminación inicial <span class="req">*</span></label>
             <input id="fecha_terminacion_contrato" name="fecha_terminacion_contrato" type="date" data-cabecera required>
             <span class="ayuda">Sin adiciones; las adiciones se indican en la cuenta.</span></div>
@@ -128,8 +134,11 @@
             <input id="pago_mensual" name="pago_mensual" type="number" min="1" step="1" required></div>
           <div class="campo"><label for="pago_real">Pago real ($) <span class="req">*</span></label>
             <input id="pago_real" name="pago_real" type="number" min="0" step="1" required></div>
-          <div class="campo"><label for="adicion_contrato">Meses de adición vigentes</label>
+          <div class="campo"><label for="adicion_contrato">Adición vigente: meses</label>
             <input id="adicion_contrato" name="adicion_contrato" type="number" min="0" max="60" step="1" value="0"></div>
+          <div class="campo"><label for="adicion_dias">Adición vigente: días</label>
+            <input id="adicion_dias" name="adicion_dias" type="number" min="0" max="365" step="1" value="0">
+            <span class="ayuda">Puede usar meses, días o ambos.</span></div>
           <div class="campo ancho"><label for="observaciones">Observaciones de la cuenta</label>
             <input id="observaciones" name="observaciones" maxlength="500" placeholder="Novedades, descuentos, etc."></div>
         </div>

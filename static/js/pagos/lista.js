@@ -43,7 +43,7 @@ function filaCuenta(c, puedeEliminar) {
     <td class="d num ${c.no_cobrado > 0 ? 'rojo' : ''}">${moneda(c.no_cobrado)}</td>
     <td class="d num">${moneda(c.pagado_acumulado)}</td>
     <td class="d num">${moneda(c.saldo_contrato)}</td>
-    <td>${c.adicion_contrato ? `<span class="chip adicion">+${esc(c.adicion_contrato)} m</span>` : '—'}</td>
+    <td>${c.adicion_texto ? `<span class="chip adicion">+${esc(c.adicion_texto)}</span>` : '—'}</td>
     <td style="max-width:260px">${esc(c.observaciones || '')}</td>
     <td style="white-space:nowrap">
       <button class="icono" data-accion="editar-cuenta" data-id="${c.id}" title="Editar cuenta" aria-label="Editar cuenta ${esc(c.cuenta)}"><i class="fas fa-pen"></i></button>
@@ -62,7 +62,7 @@ function tarjeta(k, abierta, permisos) {
           <i class="fas fa-file-contract" style="color:#0369a1"></i>
           <strong>Contrato ${esc(k.contrato)}</strong>
           <span class="chip ${r.estado}">${r.estado === 'cerrado' ? 'Ejecutado' : 'Activo'}</span>
-          ${r.meses_adicion ? `<span class="chip adicion">+${r.meses_adicion} mes(es) adición</span>` : ''}
+          ${r.adicion_texto ? `<span class="chip adicion">+${esc(r.adicion_texto)} de adición</span>` : ''}
         </div>
         <div class="contrato-persona">${esc(k.nombre_completo)} <small>· CC ${esc(k.numero_documento)}</small></div>
         <div class="contrato-persona"><small>${fecha(r.fecha_inicio)} → ${fecha(r.fecha_terminacion_vigente)} · Cuentas ${r.cuentas_registradas}/${r.cuentas_proyectadas}</small></div>
@@ -87,7 +87,7 @@ function tarjeta(k, abierta, permisos) {
         <span><b>Supervisor:</b> ${esc(k.nombre_supervisor || '—')} ${k.cedula_supervisor ? `(${esc(k.cedula_supervisor)})` : ''}</span>
         <span><b>Valor inicial:</b> ${moneda(r.valor_inicial)} · <b>Adiciones:</b> ${moneda(r.valor_adiciones)}</span>
         <span><b>Promedio mensual:</b> ${moneda(r.valor_mensual_promedio)}</span>
-        <span><b>Duración pactada:</b> ${esc(r.duracion_pactada)} (meses,días) · <b>Terminación inicial:</b> ${fecha(r.fecha_terminacion_inicial)}</span>
+        <span><b>Duración pactada:</b> ${esc(r.duracion_texto)} · <b>Terminación inicial:</b> ${fecha(r.fecha_terminacion_inicial)}</span>
         <span><b>Pendiente por facturar:</b> ${moneda(r.pendiente_por_facturar)}</span>
         ${secop ? `<a href="${esc(secop)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> Ver en SECOP</a>` : ''}
       </div>

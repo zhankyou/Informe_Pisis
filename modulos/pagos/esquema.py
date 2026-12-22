@@ -41,6 +41,7 @@ _DDL = [
         nombre_supervisor VARCHAR(200),
         cedula_supervisor VARCHAR(20)
     )""",
+    f"ALTER TABLE {TABLA} ADD COLUMN IF NOT EXISTS adicion_dias INTEGER DEFAULT 0",   # adicion_contrato = meses
     f"ALTER TABLE {TABLA} ADD COLUMN IF NOT EXISTS creado_por VARCHAR(100)",
     f"ALTER TABLE {TABLA} ADD COLUMN IF NOT EXISTS actualizado_por VARCHAR(100)",
     f"ALTER TABLE {TABLA} ADD COLUMN IF NOT EXISTS actualizado_en TIMESTAMP",

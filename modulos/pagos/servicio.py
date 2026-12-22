@@ -11,6 +11,7 @@ from modulos.pagos import calculos as calc
 from modulos.pagos import repositorio as repo
 
 MAX_MESES_ADICION = 60
+MAX_DIAS_ADICION = 365
 
 
 class ErrorNegocio(Exception):
@@ -62,15 +63,25 @@ def datos_contrato(d: dict) -> dict:
     return datos
 
 
+def _entero(valor, etiqueta: str, maximo: int) -> int:
+    """Entero entre 0 y ``maximo``. Un decimal se rechaza: '1,5' no dice si son 5 días o medio mes."""
+    numero = p_num(valor)
+    if numero != int(numero):
+        raise ErrorNegocio(f"{etiqueta}: use números enteros y escriba los meses y los días por separado.")
+    if not 0 <= numero <= maximo:
+        raise ErrorNegocio(f"{etiqueta}: debe estar entre 0 y {maximo}.")
+    return int(numero)
+
+
 def datos_cuenta(d: dict) -> dict:
     """Campos de la cuenta (hijo) normalizados y validados."""
-    adicion = int(p_num(d.get("adicion_contrato")))
     datos = {
         "cuenta": int(p_num(d.get("cuenta"))) or None,
         "pago_mensual": round(p_num(d.get("pago_mensual")), 2),
         "pago_real": round(p_num(d.get("pago_real")), 2),
         "numero_egreso": texto_corto(d.get("numero_egreso"), 50, mayus=True),
-        "adicion_contrato": adicion,
+        "adicion_contrato": _entero(d.get("adicion_contrato"), "Meses de adición", MAX_MESES_ADICION),
+        "adicion_dias": _entero(d.get("adicion_dias"), "Días de adición", MAX_DIAS_ADICION),
         "observaciones": texto_corto(d.get("observaciones"), 500, mayus=True),
     }
     if not datos["numero_egreso"]:
@@ -79,8 +90,6 @@ def datos_cuenta(d: dict) -> dict:
         raise ErrorNegocio("El pago mensual esperado debe ser mayor que cero.")
     if datos["pago_real"] < 0:
         raise ErrorNegocio("El pago real no puede ser negativo.")
-    if not 0 <= adicion <= MAX_MESES_ADICION:
-        raise ErrorNegocio(f"Los meses de adición deben estar entre 0 y {MAX_MESES_ADICION}.")
     if datos["cuenta"] is not None and datos["cuenta"] < 1:
         raise ErrorNegocio("El número de cuenta debe ser 1 o mayor.")
     return datos
@@ -162,8 +171,8 @@ def obtener_contrato(documento, contrato):
 def _fila_nueva(contrato: dict, cuenta: dict) -> dict:
     fila = {k: v for k, v in contrato.items() if k != "fecha_terminacion_inicial"}
     fila.update(cuenta)
-    fila["fecha_terminacion_contrato"] = calc.sumar_meses(contrato["fecha_terminacion_inicial"],
-                                                          cuenta["adicion_contrato"])
+    fila["fecha_terminacion_contrato"] = calc.sumar_plazo(contrato["fecha_terminacion_inicial"],
+                                                          *calc.adicion_de(cuenta))
     return fila
 
 
@@ -189,14 +198,14 @@ def preparar_cuenta(conn, payload: dict, bloquear=False):
     advertencias = []
     if existentes:
         contrato = contrato_de_cuentas(existentes)
-        resumen = calc.resumen_contrato(existentes, adicion_extra=cuenta["adicion_contrato"])
+        resumen = calc.resumen_contrato(existentes, adicion_extra=calc.adicion_de(cuenta))
         numero = cuenta["cuenta"] or resumen["siguiente_cuenta"]
         if any(int(c["cuenta"]) == numero for c in existentes):
             raise ErrorNegocio(f"La cuenta N° {numero} ya está registrada para el contrato {contrato['contrato']} "
                                f"del documento {doc}.", 409)
         if resumen["cerrado"]:
             raise ErrorNegocio("El contrato ya está ejecutado (100% o todas sus cuentas registradas). "
-                               "Si hubo una adición, indique los meses de adición.", 409)
+                               "Si hubo una adición, indique sus meses y/o días.", 409)
     else:
         contrato = datos_contrato(payload)
         numero = cuenta["cuenta"] or 1
@@ -232,7 +241,7 @@ def editar_cuenta(pid: int, payload: dict, usuario: str):
                 raise ErrorNegocio(f"La cuenta N° {cambios['cuenta']} ya existe en este contrato.", 409)
             inicial = calc.a_fecha(calc.resumen_contrato(hermanas)["fecha_terminacion_inicial"])
             if inicial:
-                cambios["fecha_terminacion_contrato"] = calc.sumar_meses(inicial, cambios["adicion_contrato"])
+                cambios["fecha_terminacion_contrato"] = calc.sumar_plazo(inicial, *calc.adicion_de(cambios))
             repo.actualizar(conn, pid, cambios, usuario)
     except IntegrityError:
         raise ErrorNegocio("Esa cuenta ya existe para este documento y contrato.", 409)
@@ -256,7 +265,7 @@ def editar_contrato(documento, contrato, payload: dict, usuario: str):
             inicial = nuevos.pop("fecha_terminacion_inicial")
             for c in cuentas:
                 cambios = {**nuevos, "fecha_terminacion_contrato":
-                           calc.sumar_meses(inicial, int(c.get("adicion_contrato") or 0))}
+                           calc.sumar_plazo(inicial, *calc.adicion_de(c))}
                 repo.actualizar(conn, c["id"], cambios, usuario)
     except IntegrityError:
         raise ErrorNegocio("El cambio generaría cuentas duplicadas.", 409)
